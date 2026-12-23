@@ -89,6 +89,8 @@ b small{display:block;font-size:13px;font-weight:500;color:var(--gold)}
 <style>
 /* the front cover: the whole picture always shows, with the button in the space beneath the figures */
 #cover{position:fixed;inset:0;z-index:900;background:#000;display:grid;place-items:center;transition:opacity .45s}
+/* while a full-screen page is up, the page beneath stays put and out of sight, even as a phone's bars slide away */
+html.held,html.held body{overflow:hidden;overscroll-behavior:none;background:#000}#pick{transition:visibility 0s}html.held #pick{visibility:hidden;transition:visibility 0s .45s}#cover,#challenge,#attack,#closet{box-shadow:0 0 0 100vmax #000}
 #cover.gone{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
 #cover>div{position:relative;container-type:inline-size;width:min(100vw,177.7vh);width:min(100vw,177.7dvh);aspect-ratio:1672/941}
 #cover>div{opacity:0;transition:opacity .4s}#cover>div.in{opacity:1}
@@ -632,6 +634,7 @@ spot=cards.findIndex(c=>c.dataset.k==who);menu();spin();
 /* if you left mid game, carry on where you were */
 const half=save.game&&NAME[save.game.who]?save.game:null;if(half){who=half.who;me=half.me;spot=cards.findIndex(c=>c.dataset.k==who);menu();spin()}
 let going=false,pending=half;
+{const L=['cover','challenge','attack','closet'].map($).filter(Boolean),hold=()=>{const up=L.some(x=>x.id=='cover'?!x.classList.contains('gone'):!x.hidden),h=document.documentElement;if(up&&!h.classList.contains('held'))scrollTo(0,0);h.classList.toggle('held',up)};new MutationObserver(hold).observe(document.body,{attributes:true,attributeFilter:['class','hidden'],subtree:true});hold()}
 const shutCover=()=>{going=false;$('cover')&&$('cover').classList.add('gone')};
 $('enter').onclick=()=>{if(going)return;going=true;$('challenge').hidden=$('attack').hidden=$('closet').hidden=true;if(pending){const h=pending;pending=null;$('pick').hidden=true;enter(h).then(shutCover)}else shutCover()};
 $('dare').onclick=()=>{fresh=null;showCabinet();shutCover()};
