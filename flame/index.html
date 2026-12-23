@@ -229,7 +229,8 @@
   /* ===== Trench Mercs journey scenes ===== */
   #scene-tm-assembly, #scene-tm-lorry, #scene-tm-trench { background:#000; }
   #scene-tm-assembly .tm-stage, #scene-tm-lorry .tm-stage, #scene-tm-trench .tm-stage {
-    position:relative; width:100%; height:100%; overflow:hidden;
+    position:absolute; inset:0; margin:auto; clip-path:inset(0 -100vw);   /* sized to the picture (3:2), so the whole of it always shows */
+    width:min(100vw, 150vh); width:min(100vw, 150dvh); height:min(100vh, 66.667vw); height:min(100dvh, 66.667vw);
   }
   #scene-tm-assembly .tm-stage img, #scene-tm-lorry .tm-stage img, #scene-tm-trench .tm-stage img {
     width:100%; height:100%; object-fit:cover; display:block;
@@ -237,15 +238,15 @@
 
   /* Subtle vehicle motion for the lorry scene */
   @keyframes tm-lorry-jostle {
-    0%   { transform: translate(0px, 0px) rotate(0deg) scale(1.04); }
-    12%  { transform: translate(-2px, 1px) rotate(-0.15deg) scale(1.04); }
-    24%  { transform: translate(1px, -1px) rotate(0.1deg) scale(1.04); }
-    36%  { transform: translate(-1px, 2px) rotate(-0.2deg) scale(1.04); }
-    48%  { transform: translate(2px, 0px) rotate(0.15deg) scale(1.04); }
-    60%  { transform: translate(-1px, -1px) rotate(-0.1deg) scale(1.04); }
-    72%  { transform: translate(1px, 1px) rotate(0.2deg) scale(1.04); }
-    84%  { transform: translate(-2px, -1px) rotate(-0.1deg) scale(1.04); }
-    100% { transform: translate(0px, 0px) rotate(0deg) scale(1.04); }
+    0%   { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+    12%  { transform: translate(-2px, 1px) rotate(-0.15deg) scale(1); }
+    24%  { transform: translate(1px, -1px) rotate(0.1deg) scale(1); }
+    36%  { transform: translate(-1px, 2px) rotate(-0.2deg) scale(1); }
+    48%  { transform: translate(2px, 0px) rotate(0.15deg) scale(1); }
+    60%  { transform: translate(-1px, -1px) rotate(-0.1deg) scale(1); }
+    72%  { transform: translate(1px, 1px) rotate(0.2deg) scale(1); }
+    84%  { transform: translate(-2px, -1px) rotate(-0.1deg) scale(1); }
+    100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
   }
   #scene-tm-lorry .tm-stage img {
     animation: tm-lorry-jostle 2.6s ease-in-out infinite;
@@ -320,7 +321,7 @@
     position:absolute;
     left:50%;
     bottom:0;
-    transform:translateX(-50%) translateY(100%);
+    transform:translateX(-50%) translateY(calc(100% + 3px));
     width:min(680px, 92vw);
     background: rgba(6,5,3,0.92);
     border-top: 1px solid rgba(201,162,74,0.4);
@@ -357,7 +358,8 @@
   /* ===== Ember West: helicopter transit + campus scenes ===== */
   #scene-ew-heli, #scene-ew-campus { background:#000; }
   #scene-ew-heli .ew-stage, #scene-ew-campus .ew-stage {
-    position:relative; width:100%; height:100%; overflow:hidden;
+    position:absolute; inset:0; margin:auto; clip-path:inset(0 -100vw);   /* sized to the picture (3:2), so the whole of it always shows */
+    width:min(100vw, 150vh); width:min(100vw, 150dvh); height:min(100vh, 66.667vw); height:min(100dvh, 66.667vw);
   }
   #scene-ew-heli .ew-stage img, #scene-ew-campus .ew-stage img {
     width:100%; height:100%; object-fit:cover; display:block;
@@ -449,9 +451,17 @@
   }
   .ew-back-tag:hover { background: rgba(10,8,4,0.9); }
 
+  .tm-location-tag, .ew-title-tag { white-space:nowrap; }
+  @media (max-height:500px){   /* phone held sideways: smaller labels so they don't touch */
+    .tm-location-tag, .ew-title-tag { font-size:9px; letter-spacing:3px; }
+    #scene-ew-campus .ew-building-tag { width:138px; padding:7px 6px; font-size:9px; letter-spacing:1px; }
+    #scene-ew-campus #ewTagIntel, #scene-ew-campus #ewTagOfficer { top:46%; }
+    #scene-ew-campus .ew-back-tag, .tm-stage .tm-info-tag, .tm-stage .tm-next-tag { width:150px; padding:0 8px; font-size:10px; letter-spacing:1px; }
+  }
+
   .ew-info-panel {
     position:absolute; left:50%; bottom:0;
-    transform:translateX(-50%) translateY(100%);
+    transform:translateX(-50%) translateY(calc(100% + 3px));
     width:min(720px, 92vw);
     background: rgba(6,5,3,0.94);
     border-top: 1px solid rgba(201,162,74,0.4);

@@ -48,6 +48,7 @@
   .cabinet-wrap{
     position:relative;
     width:min(520px, 84vw);
+    width:min(520px, 84vw, calc(100dvh - 60px));   /* whole cabinet fits above the hint */
   }
   .cabinet-img{ width:100%; display:block; }
   .drawer-hit{
@@ -387,6 +388,16 @@
 
   /* ===== STANDING FIXES ===== */
   *{ -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; }
+  /* Tall pages start at the top so all of them can be scrolled to; short ones stay centred */
+  #screen-paper, #screen-folder, #screen-damaged{ justify-content:flex-start; }
+  #screen-paper > :first-child, #screen-folder > :first-child, #screen-damaged > :first-child{ margin-top:auto; }
+  #screen-paper > :last-child, #screen-folder > :last-child, #screen-damaged > :last-child{ margin-bottom:auto; }
+  #screen-paper > *{ flex-shrink:0; }
+  /* ===== PHONE HELD SIDEWAYS: keep everything inside the visible area ===== */
+  @media (max-height:500px){
+    #screen-cabinet{ padding:10px; }
+    .cabinet-hint{ margin-top:12px; }
+  }
   #rotate-lock{ position:fixed; inset:0; z-index:1000; background:#0a0a0a;
     display:none; flex-direction:column; align-items:center; justify-content:center; gap:22px; }
   #rotate-lock .rl-text{ font-family:'JetBrains Mono', monospace; font-size:13px; letter-spacing:3px;

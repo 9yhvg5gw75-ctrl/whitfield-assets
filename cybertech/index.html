@@ -94,6 +94,7 @@
      so every monitor is always visible, matching what's actually seen
      on screen rather than cropping unpredictably per device. */
   #scene-office img,
+  #scene-elevator img,
   #scene-entrance img {
     object-fit: contain;
     background: #000;
@@ -399,7 +400,7 @@
   #rainFx { position: absolute; left: 0; top: 0; pointer-events: none; }
   #scene-limo { background: #000; }
   .limo-ride { position: absolute; inset: 0; animation: limoRide 4.2s ease-in-out infinite; }
-  .limo-ride img { width: 100%; height: 100%; object-fit: contain; display: block; transform: scale(1.02); }
+  .limo-ride img { width: 100%; height: 100%; object-fit: contain; display: block; }
   #limoRain { position: absolute; left: 0; top: 0; pointer-events: none; }
   /* the car bouncing over the road: mostly up and down, uneven */
   @keyframes limoRide {
@@ -480,7 +481,7 @@
   <!-- SCENE 2: ELEVATOR -->
   <div class="scene" id="scene-elevator">
     <img class="elevator-flicker" src="image-07.jpg" alt="CYBERTECH elevator">
-    <svg class="lift-panel elevator-flicker" viewBox="0 0 1536 1024" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="719" y="119" width="98" height="45" rx="2" fill="#070708"/><text id="floorIndicator" x="768" y="142" text-anchor="middle" dominant-baseline="central" font-family="Inter, Helvetica, Arial, sans-serif" font-size="23" letter-spacing="1" fill="#eef5ff">&#8595; G</text><image class="lit-row" id="litG" href="image-08.png" x="1070" y="404" width="127" height="40"/><image class="lit-row" id="litB1" href="image-09.png" x="1070" y="445" width="127" height="42"/><image class="lit-row" id="litB2" href="image-10.png" x="1070" y="488" width="127" height="41"/><image class="lit-row" id="litB3" href="image-11.png" x="1070" y="530" width="127" height="42"/><image class="lit-row" id="litB4" href="image-12.png" x="1070" y="573" width="127" height="41"/></svg>
+    <svg class="lift-panel elevator-flicker" viewBox="0 0 1536 1024" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="719" y="119" width="98" height="45" rx="2" fill="#070708"/><text id="floorIndicator" x="768" y="142" text-anchor="middle" dominant-baseline="central" font-family="Inter, Helvetica, Arial, sans-serif" font-size="23" letter-spacing="1" fill="#eef5ff">&#8595; G</text><image class="lit-row" id="litG" href="image-08.png" x="1070" y="404" width="127" height="40"/><image class="lit-row" id="litB1" href="image-09.png" x="1070" y="445" width="127" height="42"/><image class="lit-row" id="litB2" href="image-10.png" x="1070" y="488" width="127" height="41"/><image class="lit-row" id="litB3" href="image-11.png" x="1070" y="530" width="127" height="42"/><image class="lit-row" id="litB4" href="image-12.png" x="1070" y="573" width="127" height="41"/></svg>
     
   </div>
 

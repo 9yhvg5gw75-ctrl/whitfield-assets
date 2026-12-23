@@ -21,9 +21,10 @@
     --ink:#2a2418;
   }
   *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;height:100%;background:var(--shadow);overflow:hidden;font-family:'Crimson Pro',serif;}
+  html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden;font-family:'Crimson Pro',serif;}
   .scene{
-    position:fixed;inset:0;width:100%;height:100%;
+    position:fixed;inset:0;margin:auto;   /* sized to the picture (3:2), so the whole of it always shows */
+    width:min(100vw, 150vh); width:min(100vw, 150dvh); height:min(100vh, 66.667vw); height:min(100dvh, 66.667vw);
     background-size:cover;background-position:center;
     transition:opacity 1.4s ease;
   }
@@ -93,6 +94,7 @@
   }
   .hotspot:hover .hs-hint{opacity:1; background:rgba(201,162,74,0.35); border-color:var(--amber);}
   body.panel-open .hs-hint{opacity:0 !important;}
+  @media (max-height:500px){ .hs-hint{ font-size:0.68rem; padding:0.35rem 0.6rem; letter-spacing:0.05em; } }
 
   /* datapad signature flicker */
   .datapad-glow{

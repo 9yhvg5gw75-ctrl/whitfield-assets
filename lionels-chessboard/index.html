@@ -229,6 +229,20 @@
   }
   .back-hint:hover{ color:var(--gold-b); }
 
+  /* Tall page starts at the top so all of it can be scrolled to; stays centred when it fits */
+  #screen-board{ justify-content:flex-start; }
+  .board-outer{ margin-top:auto; margin-bottom:auto; flex-shrink:0; }
+  /* ===== PHONE HELD SIDEWAYS: keep everything inside the visible area ===== */
+  @media (max-height:500px){
+    #screen-board{ padding:6px 12px; overflow:hidden; }
+    .board-outer{ width:min(96vw, 940px); display:grid; grid-template-columns:auto 1fr; grid-template-rows:1fr auto auto 1fr; column-gap:0; }
+    .board-outer .term-bar{ display:none; }
+    .board-title{ grid-column:2; grid-row:2; font-size:18px; line-height:1.6; padding:0 24px 14px; }
+    .board-instruction{ grid-column:2; grid-row:3; font-size:13px; line-height:1.7; padding:0 24px; }
+    .board-outer .back-hint{ grid-column:2; grid-row:4; align-self:start; margin:28px 20px 0; }
+    .board-wrap{ grid-column:1; grid-row:1 / 5; margin:8px; width:calc(100vh - 30px); width:calc(100dvh - 30px); }
+  }
+
   /* ===== STANDING FIXES ===== */
   *{ -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; }
   #rotate-lock{ position:fixed; inset:0; z-index:1000; background:#0a0a0a;

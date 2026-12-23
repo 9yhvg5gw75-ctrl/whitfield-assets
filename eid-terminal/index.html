@@ -195,6 +195,7 @@
   #screen-laptop{ flex-direction:column; }
   .laptop-wrap{
     width:min(720px, 90vw);
+    width:min(720px, 90vw, calc((100dvh - 64px) * 1.5));   /* whole laptop fits above the hint */
     cursor:pointer;
     transition:transform 0.25s ease;
   }
@@ -517,6 +518,14 @@
   @media (max-width:900px){
     .dossier-top{ grid-template-columns:1fr; }
     .col{ border-right:none; border-bottom:1px solid var(--rule); }
+  }
+
+  /* ===== PHONE HELD SIDEWAYS: keep everything inside the visible area ===== */
+  @media (max-height:500px){
+    #screen-laptop{ padding:10px; }
+    .laptop-hint{ margin-top:12px; font-size:10px; letter-spacing:2px; }
+    #screen-groups, #screen-directory, #screen-classified{ flex-direction:column; justify-content:flex-start; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:12px 24px 46px; }
+    #screen-groups > *, #screen-directory > *, #screen-classified > *{ flex:none; margin-top:auto; margin-bottom:auto; }
   }
 
   /* ===== STANDING FIXES ===== */
