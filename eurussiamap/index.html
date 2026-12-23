@@ -753,8 +753,10 @@
       position:absolute !important; left:50% !important; bottom:7% !important; transform:translateX(-50%) !important; margin:0 !important; z-index:5;
     }
   }
-  /* Old Republic quarantine screen: button sits under the title, clear of the stencilled text */
-  @media all{ #london-locked-view .city-buttons{ top:19% !important; bottom:auto !important; } }
+  /* Old Republic quarantine screen: button sits at the bottom like the other regions, below the stencilled text */
+  #london-locked-view .london-locked-stack{ padding-bottom:42px; }
+  #london-locked-view .city-img-wrap{ margin:0 auto; width:min(100vw, calc((100vh - 48px) * 1.5)); width:min(100vw, calc((100dvh - 48px) * 1.5)); }
+  @media all{ #london-locked-view .city-buttons{ bottom:8px !important; } }
   #london-locked-view .city-img-wrap img{ object-fit:contain; background:#000; }
   /* ===== STANDING FIXES ===== */
   #rotate-lock{ position:fixed; inset:0; z-index:1000; background:#0a0a0a; display:none; flex-direction:column; align-items:center; justify-content:center; gap:22px; }
