@@ -129,11 +129,11 @@
     position:fixed; inset:0; background:rgba(6,8,4,0.72);
     display:flex; align-items:center; justify-content:center;
     opacity:0; pointer-events:none; transition:opacity .35s ease;
-    z-index:50; padding:3vh 3vw;
+    z-index:50; padding:3vh 3vw; padding:3dvh 3vw;
   }
   .overlay.active{opacity:1; pointer-events:auto;}
   .panel{
-    width:min(900px, 100%); max-height:92vh; overflow-y:auto;
+    width:min(900px, 100%); max-height:92vh; max-height:92dvh; overflow-y:auto;
     background:var(--parchment);
     color:var(--ink);
     border-radius:3px;
@@ -200,7 +200,7 @@
     background:transparent; color:var(--stone-dark); cursor:pointer; text-transform:uppercase;
   }
   .dict-filters button.active{background:var(--amber-dim); color:var(--parchment); border-color:var(--amber-dim);}
-  .dict-list{max-height:48vh; overflow-y:auto; border-top:1px solid rgba(0,0,0,0.1);}
+  .dict-list{max-height:48vh; max-height:48dvh; overflow-y:auto; border-top:1px solid rgba(0,0,0,0.1);}
   .dict-row{
     display:grid; grid-template-columns:150px 1fr 90px; gap:0.8rem; align-items:baseline;
     padding:0.55rem 0.2rem; border-bottom:1px solid rgba(0,0,0,0.06);
@@ -338,8 +338,8 @@
 
   /* ===== SHORT SCREENS (phones in landscape) ===== */
   @media (max-height:500px){
-    .overlay{padding:2vh 2vw;}
-    .panel{padding:1rem 1.4rem 1.2rem; max-height:96vh;}
+    .overlay{padding:2vh 2vw; padding:2dvh 2vw;}
+    .panel{padding:1rem 1.4rem 1.2rem; max-height:96vh; max-height:96dvh;}
     .panel h2{font-size:1.45rem; margin:0 0 0.2rem;}
     .panel .subtitle{display:none;}
     .g-section h3{font-size:1.1rem;}
@@ -357,7 +357,7 @@
     .p-eng{font-size:0.95rem;}
     .p-gap{min-width:5rem; font-size:0.85rem;}
     .p-word{padding:0.35rem 0.6rem; font-size:0.85rem;}
-    .placement-card{max-height:58vh; width:auto; max-width:100%;}
+    .placement-card{max-height:58vh; max-height:58dvh; width:auto; max-width:100%;}
     .cert{padding:1rem; margin:0.4rem auto 0.8rem;}
     .cert-title{font-size:1.5rem;} .cert-score{font-size:2.2rem; margin:0.3rem 0;}
   }

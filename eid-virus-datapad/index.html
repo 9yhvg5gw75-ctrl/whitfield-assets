@@ -55,7 +55,7 @@
   /* ===== DATAPAD SCREEN (entry) ===== */
   #screen-datapad{ flex-direction:column; }
   .datapad-wrap{
-    width:min(720px, 90vw, calc((100vh - 110px) * 1.3333));   /* leaves room for the tap prompt on short screens */
+    width:min(720px, 90vw, calc((100vh - 110px) * 1.3333)); width:min(720px, 90vw, calc((100dvh - 110px) * 1.3333));   /* leaves room for the tap prompt on short screens */
     cursor:pointer;
     transition:transform 0.25s ease;
     position:relative;
