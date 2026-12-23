@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Whitfield Chess</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0908;--panel:#15110e;--ink:#ece4d3;--dim:#a89c86;--gold:#d3aa55;--rule:#4a3a1e;--lt:#5d5c57;--dk:#292826}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'JetBrains Mono',ui-monospace,Menlo,monospace;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--rule);cursor:pointer;min-height:44px;padding:0 16px}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.go{background:var(--gold);border-color:var(--gold);color:#17110a;font-weight:700}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#pick{max-width:1080px;margin:0 auto;padding:22px 16px 40px}
+#pick h1{font-size:clamp(24px,5vw,38px);line-height:1.1;color:var(--gold);text-align:center}
+#pick>p{color:var(--dim);text-align:center;margin:8px 0 18px}
+/* the figures sit on a turntable: one in the middle, the rest either side, round and round */
+#stage{position:relative;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;height:var(--sh);--sh:min(66vh,560px)}
+#stage.drag{cursor:grabbing}
+#stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 230px 46% at 50% 46%,#5b4520,transparent 100%)}
+.man{position:absolute;left:50%;bottom:0;width:300px;margin-left:-150px;height:100%;padding:0;border:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;text-align:center;transform-origin:50% 62%;will-change:transform}
+.man img{height:calc(var(--sh) - 150px);width:auto;display:block;pointer-events:none;-webkit-user-drag:none}
+.info{display:grid;justify-items:center;gap:6px;height:136px;align-content:start;opacity:var(--c,0)}
+.flick{position:absolute;top:calc(50% - 60px);z-index:20;width:52px;height:64px;padding:0;border:0;background:none;color:var(--gold);display:grid;place-items:center}
+#men{position:absolute;inset:0;-webkit-mask-image:linear-gradient(90deg,transparent 3%,#000 20%,#000 80%,transparent 97%);mask-image:linear-gradient(90deg,transparent 3%,#000 20%,#000 80%,transparent 97%)}
+/* not open yet: a dark figure with a padlock, and what it takes to open */
+.lock{display:none;position:absolute;left:50%;top:calc((100% - 144px)*.5);width:38px;margin-left:-19px;opacity:calc(.35 + .65*var(--c,0))}.shut .lock{display:block}.shut img{filter:brightness(.2) saturate(.4) drop-shadow(0 0 1px #8a6a30)}
+.why{display:none;font-size:14px;line-height:1.4;color:var(--ink);max-width:250px;text-wrap:balance}.shut .why{display:block}.shut .st{display:none}
+.go:disabled{background:#2c2417;border-color:#4a3a1e;color:#a89c86;cursor:default}
+#prev{left:0}#next{right:0}
+.man b{font-size:19px;line-height:1.25}
+b small{display:block;font-size:13px;font-weight:500;color:var(--gold)}
+.st{display:grid;grid-template-columns:auto auto;gap:3px 8px;font-size:13px;line-height:1.3;color:var(--dim);text-align:left}
+.st i{display:flex;gap:3px;align-items:center}
+.st i u{width:9px;height:9px;background:#3a3023;text-decoration:none}.st i u.on{background:var(--gold)}
+#bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:8px 0 0;position:sticky;bottom:0;z-index:3;padding:10px 0;background:linear-gradient(transparent,#0b0908 24%)}
+#bar div{display:flex}#bar div button+button{border-left:0}#bar div button[aria-pressed=true]{background:#3a2d17;color:var(--gold)}
+#bar .go{min-width:220px}
+#shelf{margin-top:34px;text-align:center}
+#shelf h2{font-size:18px;color:var(--gold)}#shelf p{color:var(--dim);font-size:13px;margin:2px 0 10px}
+#row{display:flex;justify-content:center;gap:clamp(8px,4vw,46px);border-bottom:12px solid #2c2115;box-shadow:0 1px 0 #7a5a1e;padding:0 10px}
+#row img{max-width:calc(100%/var(--n,4) - 8px);height:clamp(110px,22vw,170px);width:auto;object-fit:contain;display:block}
+#row img.no{filter:brightness(0) drop-shadow(0 0 1px #8a6a30) drop-shadow(0 0 1px #8a6a30)}
+@media (max-width:640px) and (orientation:portrait){#bar div,#bar .go{flex:1 1 100%}#bar div button{flex:1}}
+@media (max-height:500px){#pick{padding-top:6px}#pick h1{font-size:18px}#pick>p{display:none}.st{font-size:12px;gap:2px 8px}#bar{margin-top:0;padding:4px 0;background:linear-gradient(transparent,#0b0908 40%)}#bar button{min-height:40px}
+/* short screens: the figure stays tall and the details stand beside it */
+#stage{--sh:calc(100vh - 82px);--sh:calc(100dvh - 82px);min-height:180px}.man img{height:calc(var(--sh) - 8px);transform:translateX(calc(var(--c,0)*-88px))}.man{transform-origin:50% 100%}
+.info{position:absolute;left:50%;top:50%;translate:-4px -50%;height:auto;width:190px;justify-items:start;text-align:left}.man b{font-size:16px}.lock{top:42%;width:32px;margin-left:-16px;transform:translateX(calc(var(--c,0)*-88px))}.why{font-size:13px;max-width:185px}.flick{top:calc(50% - 32px)}#stage::before{background:radial-gradient(ellipse 260px 50% at 50% 50%,#4a3819,transparent 100%)}}
+</style>
+<style>
+/* why a move isn't allowed: right above the board, where you're looking */
+#note{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);z-index:4;width:max-content;max-width:100%;margin:0;padding:6px 16px;background:rgba(12,10,8,.94);border:1px solid var(--voice);color:var(--voice);font-size:17px;line-height:1.35;font-weight:500;text-align:center;text-wrap:balance;pointer-events:none}
+#note[hidden]{display:none}#note.over{bottom:auto;top:4px;max-width:calc(100% - 8px)}#note.over.low{top:auto;bottom:4px}
+@media (max-height:500px){#note{font-size:13.5px;line-height:1.3;padding:5px 9px}}
+/* what the character says */
+#board .sq.last.fade:not(.sel){box-shadow:inset 0 0 0 100px rgba(var(--mark,201,150,46),0);transition:box-shadow .75s}
+#game #moves{margin:0;font-size:17px;line-height:1.4;color:var(--ink);padding:12px 14px;min-height:0;hyphens:none;text-wrap:balance}#game #moves[hidden]{display:none}#game.room #moves{background:rgba(12,10,8,.8)}
+#game #moves{max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#6b5a35 transparent}
+#moves p{margin:0 0 .7em;color:#9a9388}#moves p:last-child{margin:0;color:var(--voice);font-weight:500}
+@media (max-height:500px) and (orientation:landscape){#game #btn{display:flex;flex-wrap:wrap;gap:4px;width:100%}#game #btn button{flex:1 1 auto;padding:0;font-size:12px;letter-spacing:0;min-height:38px;min-width:0;white-space:nowrap}#game #tip,#game #back{flex-basis:40%}}
+@media (max-height:500px) and (orientation:landscape){#game #foe>div>b{font-size:12.5px;white-space:nowrap}}
+#endN{color:var(--gold);font-weight:700}
+#endQ{font-size:18px;line-height:1.4;color:var(--voice,var(--ink));text-wrap:balance}
+@media (max-height:500px){#game #moves{font-size:15px;padding:9px 11px}#endQ{font-size:16px}}
+/* same turn-your-phone screen as the other interactives */
+#rotate-lock{position:fixed;inset:0;z-index:1000;background:#0a0a0a;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+#rotate-lock .rl-text{font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:3px;color:#C9A24A;text-transform:uppercase;text-align:center;padding:0 24px}
+#rotate-lock svg{animation:rl-rock 2.4s ease-in-out infinite}
+@keyframes rl-rock{0%,100%{transform:rotate(0deg)}40%,60%{transform:rotate(-90deg)}}
+@media (orientation:portrait){#rotate-lock{display:flex}html,body{overflow:hidden}}
+</style>
+<div id="rotate-lock">
+  <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#C9A24A" stroke-width="2">
+    <rect x="20" y="8" width="24" height="48" rx="3"/><circle cx="32" cy="50" r="2"/>
+  </svg>
+  <div class="rl-text">Please rotate device to continue</div>
+</div>
+<style>
+/* the front cover: the whole picture always shows, with the button in the space beneath the figures */
+#cover{position:fixed;inset:0;z-index:900;background:#000;display:grid;place-items:center;transition:opacity .45s}
+#cover.gone{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
+#cover>div{position:relative;container-type:inline-size;width:min(100vw,177.7vh);width:min(100vw,177.7dvh);aspect-ratio:1672/941}
+#cover>div{opacity:0;transition:opacity .4s}#cover>div.in{opacity:1}
+#cover img{width:100%;height:100%;display:block}
+#by{position:absolute;left:0;right:0;top:25.6%;transform:translateY(-50%);text-align:center;white-space:nowrap;color:#e6b94f;font:600 max(10.5px,1.9cqw)/1 Cinzel,Georgia,serif;letter-spacing:.13em;text-indent:.13em;text-transform:uppercase}
+#doors{position:absolute;left:0;right:0;top:91.5%;transform:translateY(-50%);height:clamp(36px,8.6cqw*.5627,60px);height:clamp(36px,4.9cqw,60px);display:flex;justify-content:center;gap:max(12px,2.4cqw)}
+#doors button{min-height:0;height:100%;padding:0 max(16px,2.4cqw);border:1px solid #d9a93c;background:#0b0806;color:#f0c75e;font:600 clamp(13px,1.75cqw,23px)/1 Cinzel,Georgia,serif;letter-spacing:.12em;text-indent:.12em;text-transform:uppercase;white-space:nowrap}
+@media (hover:hover){#doors button:hover{background:#d9a93c;color:#17110a}}#doors button:active{background:#d9a93c;color:#17110a}
+#front{position:absolute;left:12px;top:12px;z-index:5;padding:0 14px;min-height:40px;font-size:14px;background:#0b0908}
+#pick{position:relative}
+</style>
+<div id="cover"><div><img src="cover.webp" onload="this.parentNode.className='in'" onerror="this.parentNode.className='in'" alt="Whitfield Chess. Lazarus, Pyro, David, King Wayne, Shannon, Andrew, Lionel and Elizabeth as chess figures in a row."><p id="by">Based on the books by Wayne Philip Adams</p><div id="doors"><button id="enter">Standard Play</button><button id="dare">Challenge Mode</button><button id="race">Time Attack</button><button id="dress">Costumes</button></div></div><a id="more" href="https://www.wapublishing.co.uk" target="_blank" rel="noopener">Learn more about The Whitfield Saga at <u>www.wapublishing.co.uk</u></a></div>
+<style>
+/* ---- Challenge Mode: the trophy cabinet. The whole picture always shows; the challenge is written on the floor beneath it ---- */
+#challenge{position:fixed;inset:0;z-index:880;background:#080605;display:grid;place-items:center}
+#cab{position:relative;container-type:inline-size;width:min(100vw,177.7vh);width:min(100vw,177.7dvh);aspect-ratio:1672/941;background:url(cabinet-dark.webp) center/100% 100%}
+#cab h2{position:absolute;left:0;right:0;top:9.4%;transform:translateY(-50%);text-align:center;font:600 clamp(17px,2.9cqw,46px)/1 Cinzel,Georgia,serif;letter-spacing:.14em;text-indent:.14em;text-transform:uppercase;color:#e6b94f}
+#undare{position:absolute;left:1.2%;top:2%;min-height:40px;padding:0 14px;background:#0b0806;color:#f0c75e;border-color:#d9a93c;font-size:14px;z-index:2}
+.cup{position:absolute;width:9.93%;height:22.42%;min-height:0;padding:0;border:0;background:none}
+.cup i{position:absolute;inset:0;background:url(cabinet.webp);background-size:1007.2% 446%;opacity:0}
+.cup.won i{opacity:1}.cup.fresh i{opacity:1;animation:rise 2.2s ease-out both .5s}
+.cup::after{content:"";position:absolute;inset:0;border:2px solid transparent;transition:border-color .2s}
+.cup[aria-pressed=true]::after{border-color:#ffd878;box-shadow:0 0 2.2cqw rgba(255,196,84,.55),inset 0 0 1.6cqw rgba(255,196,84,.35)}
+.cup.fresh::after{animation:halo 2.6s ease-out both .3s}
+@keyframes rise{0%{opacity:0;filter:brightness(1)}55%{opacity:1;filter:brightness(1.9)}100%{opacity:1;filter:brightness(1)}}
+@keyframes halo{0%,100%{box-shadow:0 0 0 rgba(255,206,104,0)}50%{box-shadow:0 0 5cqw rgba(255,206,104,.9)}}
+.cup svg{display:none;position:absolute;left:50%;top:42%;width:22%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 4px #000)}.cup.shut svg{display:block}
+@media (hover:hover){.cup:hover::after{border-color:#b98d3c}.cup[aria-pressed=true]:hover::after{border-color:#ffd878}}
+#sheet{position:absolute;left:12%;right:12%;top:70.6%;bottom:2%;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:3cqw;align-items:center;padding:0 3cqw;background:rgba(10,7,5,.78);border:1px solid #6d5224}
+#sheet.none{grid-template-columns:1fr;text-align:center}
+#sheet h3{margin:0;font:600 clamp(14px,2.2cqw,34px)/1.15 Cinzel,Georgia,serif;letter-spacing:.05em;color:#f0c75e}
+#sheet p{font-size:clamp(12px,1.42cqw,21px);line-height:1.35;text-wrap:pretty}#sheet h3+p{margin-top:.35em}
+#sheet .foe2{color:#b9ac93}
+#sheet button{min-height:clamp(38px,4.6cqw,62px);padding:0 max(12px,2cqw);font-size:clamp(13px,1.4cqw,20px);white-space:nowrap}
+@media (max-height:500px){#sheet{left:-9cqw;right:-9cqw;top:67.5%;bottom:0;padding:0 14px;column-gap:14px}#sheet p{font-size:12.5px;line-height:1.3}#undare{position:fixed;top:8px;min-height:36px}#undare{left:8px}}
+/* beside the board: what this challenge is counting */
+#goal{grid-area:2/3/3/4;max-width:360px;width:100%;align-self:start;background:rgba(12,10,8,.82);padding:14px 16px}
+#goal b{display:block;font:600 19px/1.2 Cinzel,Georgia,serif;color:var(--voice)}#goal p{font-size:14.5px;line-height:1.4;margin-top:6px}
+#goal .big{display:block;font:600 clamp(64px,12vh,104px)/1 Cinzel,Georgia,serif;color:var(--voice);margin-top:12px;font-variant-numeric:tabular-nums}
+#goal .cap{color:#c5bba7;margin-top:2px}
+#goal .pips{display:flex;gap:10px;margin-top:14px}#goal .pips i{width:30px;height:30px;border:2px solid var(--voice);transform:rotate(45deg) scale(.7)}#goal .pips i.on{background:var(--voice)}
+#goal .state{display:flex;align-items:center;gap:10px;margin-top:10px}#goal .state svg{width:52px;height:52px;flex:none}#goal .state.off svg{opacity:.3}
+.kin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.kin span{display:block;text-align:center;font-size:12px;line-height:1.2;transition:color .6s}.kin i{display:block;aspect-ratio:1;background:url(faces.webp);background-size:500% 100%;border:2px solid var(--voice);margin-bottom:4px;transition:filter .8s,border-color .8s}
+.kin .off{color:#7d7566}.kin .off i{filter:grayscale(1) brightness(.22);border-color:#4a4640}.kin .now i{animation:kin 1.1s ease-out}
+@keyframes kin{30%{box-shadow:0 0 22px var(--voice)}}
+#endC{display:none;aspect-ratio:169/211;height:min(56dvh,360px);background:url(cabinet.webp);background-size:1007.2% 446%}
+#end.cupwin #endC{display:block}#end.cupwin #endI{display:none}
+@media (max-height:500px){#goal{padding:7px 10px}#goal b{font-size:14px}#goal p{font-size:11.5px;line-height:1.3;margin-top:3px}#goal .big{font-size:44px;margin-top:5px}#goal .cap{margin-top:0}#goal .pips{margin-top:7px}#goal .pips i{width:22px;height:22px}#goal .state{margin-top:5px}#goal .state svg{width:32px;height:32px}
+.kin{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:7px}.kin span{font-size:0}.kin i{margin:0;border-width:1px}}
+</style>
+<style>
+/* ---- Time Attack: the medal page, then the eight characters with the time to beat ---- */
+#attack{position:fixed;inset:0;z-index:880;background:#000;overflow:hidden}
+#attack>button{position:absolute;top:max(8px,1.4vh);min-height:40px;padding:0 14px;background:#0b0806;font-size:14px;z-index:3}
+#unattack{left:max(8px,1.2vw);color:#f0c75e;border-color:#d9a93c}
+#trio{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);container-type:inline-size;width:min(100vw,177.6vh);width:min(100vw,177.6dvh);aspect-ratio:1671/941;background:url(time.webp) center/100% 100%}
+.gong{position:absolute;top:26.5%;height:55%;width:24%;transform:translateX(-50%);min-height:0;padding:0;border:0;background:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:.15em;font:600 clamp(13px,1.9cqw,30px)/1.15 Cinzel,Georgia,serif;letter-spacing:.06em;color:#ece4d3}
+.gong small{font:500 clamp(12px,1.35cqw,20px)/1.2 'JetBrains Mono',monospace;letter-spacing:0;color:#c5bba7}
+.gong::before{content:"";position:absolute;left:50%;top:17.2%;width:88.5%;aspect-ratio:1;border-radius:50%;transform:translateX(-50%);transition:box-shadow .2s}
+@media (hover:hover){.gong:hover::before{box-shadow:0 0 3cqw 0.4cqw rgba(255,206,104,.55)}}.gong:active::before,.gong:focus-visible::before{box-shadow:0 0 3cqw .4cqw rgba(255,206,104,.7)}.gong:focus-visible{outline:none}
+#trio p{position:absolute;left:0;right:0;top:88.5%;text-align:center;font-size:clamp(13px,1.6cqw,24px);line-height:1.3;color:#ece4d3}#trio p span{display:block;color:#a89c86;font-size:.85em}
+#field{position:absolute;inset:0;overflow-y:auto;background:#000 radial-gradient(ellipse 70% 60% at 50% 40%,#231a0c,#000 100%);padding:max(10px,1.6vh) max(14px,2.4vw) 16px;display:grid;grid-template-rows:auto 1fr}
+#field h2{display:flex;justify-content:center;align-items:center;gap:12px;min-height:44px;font:600 clamp(19px,2.7vw,38px)/1.1 Cinzel,Georgia,serif;letter-spacing:.08em;text-transform:uppercase;color:#e6b94f;padding:0 120px}
+.gem{display:block;flex:none;aspect-ratio:231/282;background:url(medals.webp);background-size:300% 100%}
+#field h2 .gem{height:clamp(38px,8vh,74px)}
+#eight{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.5vh,18px) clamp(8px,1.3vw,20px);align-content:center;max-width:1240px;width:100%;margin:clamp(6px,1.2vh,14px) auto 0}
+.run{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center;padding:10px 12px;text-align:left;background:#120d08;border:1px solid #5d4822}
+.run .hd{grid-column:1/3;display:block;height:clamp(70px,20vh,210px);aspect-ratio:1;margin:0 auto 8px;background:url(heads.webp);background-size:800% 100%}
+.run b{grid-column:1/3;text-align:center;font:600 clamp(16px,1.7vw,23px)/1.2 Cinzel,Georgia,serif;color:var(--c);margin-bottom:6px}
+.run .gem{height:clamp(50px,10vh,86px)}.run .gem.no{filter:grayscale(1) brightness(.3)}.run .gem.new{animation:rise2 2s ease-out both .4s}
+@keyframes rise2{0%{filter:grayscale(1) brightness(.3)}50%{filter:brightness(2) drop-shadow(0 0 16px #ffd26a)}100%{filter:none}}
+.run dl{margin:0;display:grid;gap:1px;font-size:clamp(12px,1.15vw,15px);line-height:1.3}.run dt{color:#a89c86}.run dd{margin:0 0 3px;color:#ece4d3;font-weight:700;font-size:1.15em;font-variant-numeric:tabular-nums}
+.run.shut .hd{filter:grayscale(1) brightness(.25)}.run.shut b{color:#a89c86}.run.shut{cursor:default}.run .say{grid-column:1/3;text-align:center;font-size:clamp(12px,1.1vw,15px);line-height:1.35;color:#c5bba7;text-wrap:balance;min-height:clamp(50px,10vh,86px);display:grid;place-content:center}
+.run svg{position:absolute;left:50%;top:calc(10px + clamp(70px,20vh,210px)*.5);width:34px;transform:translate(-50%,-50%)}
+@media (hover:hover){.run:not(.shut):hover{border-color:#e6b94f}}.run .on{color:#f0c75e;font-size:.95em}
+@media (max-height:500px){#field{padding-top:6px}#field h2{min-height:40px}#eight{align-content:start;margin-top:8px}.run{grid-template-columns:auto minmax(0,1fr);column-gap:8px;padding:7px 8px}.run .hd{grid-column:1;grid-row:1;height:52px;margin:0 0 5px}.run b{grid-column:2;grid-row:1;text-align:left;font-size:14px;margin:0 0 5px}.run .gem{height:60px;margin:0 auto}.run dl{font-size:11.5px}.run dd{margin-bottom:1px;font-size:13px}.run svg{left:34px;top:33px;width:22px}.run .say{min-height:60px;font-size:12px}}
+@media (max-height:500px){.gong{height:59.5%;gap:0}.gong::before{top:15.9%}#trio p{top:88%}}
+/* beside the board: the clock */
+#game.out.room #btn button{background:rgba(12,10,8,.95);border-color:#7a6234}#game.out.room #foe>div{background:rgba(12,10,8,.88)}
+#game.out #msg{background:rgba(12,10,8,.82);padding:5px 12px;width:max-content;max-width:100%}
+#clock{display:block;font:600 clamp(46px,9.5vh,84px)/1 'JetBrains Mono',monospace;letter-spacing:-.04em;color:var(--voice);margin-top:12px;font-variant-numeric:tabular-nums}#clock.idle{opacity:.5}
+.aim{display:flex;align-items:center;gap:12px;margin-top:12px}.aim .gem{height:78px}.aim p{margin:0!important}.aim strong{display:block;font-size:1.25em;color:#fff}.aim.gone .gem{filter:grayscale(1) brightness(.35)}
+#endM{display:none;height:min(52dvh,300px)}#end.medal #endM{display:block}#end.medal #endI,#end.medal #endC{display:none}
+@media (max-height:500px){#clock{font-size:40px;margin-top:6px}.aim{margin-top:6px;gap:8px}.aim .gem{height:50px}}
+/* the way to the books */
+#more{position:absolute;left:0;right:0;bottom:max(1px,calc((100dvh - min(100vw,177.7dvh)*.5628)*.42));text-align:center;font-size:clamp(11px,1.25vw,16px);line-height:1.3;color:#b9ac93;text-decoration:none;padding:4px 0}#more u,#more2 u{color:#e6b94f;text-underline-offset:3px}
+#more2{display:block;margin-top:14px;font-size:13px;line-height:1.4;color:#b9ac93;text-decoration:none;text-wrap:balance}#end:not(.beat) #more2{display:none}
+@media (max-height:500px){#more{font-size:11px;padding:0;bottom:3px}#cover>div{width:min(100vw,calc((100dvh - 24px)*1.777));margin-bottom:24px}#cover #doors{height:34px;top:91%}#more2{margin-top:7px;font-size:11.5px;text-wrap:wrap}}
+/* three doors on the front cover */
+#doors{gap:max(6px,1.3cqw);left:50%;right:auto;width:max-content;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(4,1fr)}#doors button{padding:0 max(9px,1.7cqw);font-size:clamp(12px,1.6cqw,22px);letter-spacing:.08em;text-indent:.08em}
+</style>
+<style>
+/* ---- Costumes ---- */
+#closet{position:fixed;inset:0;z-index:880;overflow-y:auto;background:#000 radial-gradient(ellipse 70% 60% at 50% 45%,#2b200e,#000 100%);padding:max(10px,1.6vh) max(14px,2.4vw) 16px;display:grid;grid-template-rows:auto auto 1fr}
+#closet h2{min-height:44px;display:grid;place-items:center;font:600 clamp(19px,2.9vw,42px)/1.1 Cinzel,Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:#e6b94f}
+#closet>p{text-align:center;color:#a89c86;font-size:clamp(12px,1.2vw,16px)}
+#unwear{position:absolute;left:max(8px,1.2vw);top:max(8px,1.4vh);min-height:40px;padding:0 14px;background:#0b0806;font-size:14px;color:#f0c75e;border-color:#d9a93c;z-index:3}
+#rail{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:clamp(8px,1.6vh,18px) clamp(8px,1.4vw,20px);max-width:1200px;width:100%;margin:10px auto 0}
+.coat{flex:0 0 calc(25% - 16px);min-width:140px;display:grid;justify-items:center;align-content:start;gap:3px;padding:10px 8px 12px;background:rgba(18,13,8,.75);border:1px solid #5d4822;text-align:center}
+.coat img{height:clamp(130px,26vh,260px);width:auto;display:block}.coat b{font:600 clamp(15px,1.6vw,22px)/1.2 Cinzel,Georgia,serif;color:#e6b94f;margin-top:6px}.coat span{font-size:clamp(12px,1.1vw,14.5px);line-height:1.35;color:#c5bba7;text-wrap:balance}
+.coat i{font-size:clamp(12.5px,1.2vw,16px);line-height:1.35;color:#f3ead7;text-wrap:balance}
+.coat{position:relative}.coat svg{position:absolute;right:9px;top:9px;width:clamp(18px,2vw,24px);height:auto}.coat.shut{cursor:default}.coat.shut img{filter:brightness(.24) saturate(.35) drop-shadow(0 0 1px #a5803c)}.coat.shut b{color:#a89c86}
+.coat.on{border-color:#e6b94f;box-shadow:0 0 18px rgba(230,185,79,.3)}.coat.on span{color:#f0c75e}
+@media (hover:hover){.coat:not(.shut):hover{border-color:#e6b94f}}
+@media (max-height:500px){#closet>p{display:none}#rail{align-content:start}.coat{min-width:120px}.coat img{height:min(42vh,170px)}}
+</style>
+<section id="closet" hidden><button id="unwear">Back</button><h2>Costumes</h2><p>Win gold against a character in Time Attack to unlock their costume.</p><div id="rail"></div></section>
+<section id="attack" hidden><button id="unattack">Back</button><div id="trio"></div><div id="field" hidden><h2></h2><div id="eight"></div></div></section>
+<section id="challenge" hidden><div id="cab"><h2>Challenge Mode</h2><button id="undare">Back</button><div id="cups"></div><div id="sheet" aria-live="polite"></div></div></section>
+<main id="pick">
+  <button id="front">Back</button>
+  <h1>Whitfield Chess</h1>
+  <p>Choose who you want to face.</p>
+  <div id="stage" role="group" aria-roledescription="carousel" aria-label="Opponents"><div id="men"></div>
+    <button class="flick" id="prev" aria-label="Previous opponent"><svg width="22" height="36" viewBox="0 0 22 36" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 3 4 18l14 15"/></svg></button>
+    <button class="flick" id="next" aria-label="Next opponent"><svg width="22" height="36" viewBox="0 0 22 36" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 3 14 15L4 33"/></svg></button></div>
+  <div id="bar">
+    <div role="group" aria-label="Your side"><button id="asW" aria-pressed="true">Play white</button><button id="asB" aria-pressed="false">Play black</button></div>
+    <button class="go" id="start">Play</button>
+  </div>
+  <section id="shelf"><h2>Your shelf</h2><p id="tally"></p><div id="row"></div></section>
+</main>
+
+<style>
+#game{height:100%;display:grid;gap:14px;padding:10px;justify-content:center;align-content:center;grid-template-columns:min(100dvh - 20px,60vw,760px) minmax(220px,340px)}
+#board{position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:6px solid #151513;outline:2px solid var(--voice,#6d6a62);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sq{border:0;padding:0;min-height:0;position:relative;display:block;background:var(--lt)}.sq.d{background:var(--dk)}
+.sq svg{position:absolute;inset:3%;width:94%;height:94%;display:block}
+.sq.last{box-shadow:inset 0 0 0 100px rgba(var(--mark,201,150,46),var(--soft,.30))}
+.sq.sel{box-shadow:inset 0 0 0 100px rgba(var(--mark,201,150,46),.80)}
+.sq.tip{box-shadow:inset 0 0 0 4px var(--voice,#f0cd7a)}
+.sq.chk svg g,.sq.guard svg g{fill:url(#lit)}.sq.guard{box-shadow:inset 0 0 0 4px var(--voice)}.sq.chk.sel{box-shadow:inset 0 0 0 4px var(--voice)}
+.sq.can::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(var(--dot,236,205,140),.75)}
+.sq.can.cap::after{inset:4%;background:none;border:4px solid rgba(var(--dot,236,205,140),.75)}
+.sq em{position:absolute;font:500 11px/1 'JetBrains Mono',monospace;color:#c9c3b6;pointer-events:none}.sq.d em{color:#a9a396}
+.sq em.f{right:3px;bottom:3px}.sq em.r{left:3px;top:3px}
+.sq:focus-visible{outline:3px solid var(--gold);outline-offset:-3px;z-index:2}
+#side{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;max-height:calc(100dvh - 20px)}
+#foe{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;background:radial-gradient(ellipse at 24% 45%,#4a391d,#15110e 72%);padding:10px}
+#foe img{height:clamp(96px,34dvh,300px);width:auto;display:block}
+#foe b{display:block;font-size:17px;line-height:1.2;margin-bottom:8px}
+#msg{color:var(--gold);min-height:24px;font-weight:500}
+#moves{overflow-y:auto;background:var(--panel);padding:8px 12px;font-size:14px;color:var(--dim);min-height:40px}
+
+#btn{display:flex;flex-wrap:wrap;gap:8px}#btn button:disabled{opacity:.4;cursor:default}#btn button{flex:1 1 auto;padding:0 8px;white-space:nowrap;font-size:14px}
+#pro{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(0,0,0,.6)}#pro div{display:flex;background:var(--lt);border:2px solid var(--gold)}#pro button{width:18vmin;height:18vmin;max-width:84px;max-height:84px;padding:4px;border:0}
+#end{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(5,4,3,.86);padding:14px;overflow:auto}
+#end>div{display:grid;grid-template-columns:auto minmax(0,340px);gap:24px;align-items:center;background:radial-gradient(ellipse at 22% 45%,#5b4520,#15110e 70%);border:1px solid var(--gold);padding:18px 22px}
+#end img{height:min(62dvh,420px);width:auto;display:block}
+#end h2{font-size:clamp(20px,3.4vw,30px);line-height:1.15;color:var(--gold)}#end p{margin:10px 0 18px}
+#end .r{display:grid;gap:8px}
+@media (max-height:500px) and (orientation:landscape){#end{padding:8px}#end>div{grid-template-columns:auto minmax(0,390px);gap:18px;padding:12px 18px}#end img{height:min(70dvh,260px)}#end h2{font-size:20px}#end p{margin:5px 0 9px}#end .r{grid-template-columns:1fr auto}#end .r button{padding:0 12px;font-size:13px;white-space:nowrap}}
+@media (orientation:portrait){#game{grid-template-columns:min(100vw - 20px,640px);align-content:start;height:auto;min-height:100%}#side{display:contents}#foe{order:-1}#foe img{height:112px}#moves{max-height:92px}#end>div{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:12px}#end img{height:min(44dvh,360px)}}
+@media (max-height:500px) and (orientation:landscape){#game{gap:10px;padding:6px;grid-template-columns:min(100dvh - 12px,60vw) minmax(200px,340px)}#side{gap:5px;max-height:calc(100dvh - 12px)}#foe{padding:6px 8px}#foe img{height:104px}#foe .st{font-size:11px;line-height:1.2;gap:0 6px}#foe .st i u{width:7px;height:7px}#foe b{margin-bottom:3px;font-size:15px}#btn button{min-height:40px;font-size:13px}#msg{font-size:14px}}
+
+/* the room each character plays in fills the page behind the board */
+#game{background:#0b0908;position:relative;isolation:isolate}
+#game .back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none}
+#game.room #moves{background:rgba(12,10,8,.6)}#game.room #btn button{background:rgba(12,10,8,.8)}#game.room #msg{text-shadow:0 1px 3px #000,0 0 8px #000}
+@media (orientation:landscape){
+  #game,#game:not(.x){grid-template-columns:minmax(150px,1fr) min(100dvh - 20px,52vw,760px) minmax(180px,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px 16px;padding:10px 16px;justify-content:stretch;align-content:center}
+  #side{display:contents}
+  #board{grid-area:1/2/4/3;align-self:center}
+  #foe{grid-area:1/1/4/2;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:end;gap:6px;background:none;padding:0}
+  #game #foe img{height:min(62dvh,520px);filter:drop-shadow(0 10px 14px rgba(0,0,0,.7))}
+  #foe>div{background:rgba(12,10,8,.74);padding:8px 12px;text-align:center}#foe b{margin-bottom:5px}
+  #msg{grid-area:1/3/2/4;padding-top:4px}#moves{grid-area:2/3/3/4;max-width:360px;width:100%;align-self:start;max-height:min(100%,34dvh)}#btn{grid-area:3/3/4/4;max-width:360px;align-self:end}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #game,#game:not(.x){grid-template-columns:minmax(140px,1fr) min(100dvh - 12px,50vw) minmax(180px,1fr);padding:6px 10px;gap:6px 12px}
+  #game #foe img{height:min(58dvh,230px)}#foe>div{padding:5px 8px}#foe b{font-size:14px;margin-bottom:2px}
+}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lit1)"/><stop offset="1" style="stop-color:var(--lit2)"/></linearGradient><linearGradient id="silver" x1="0" x2="1" y1="0" y2=".5"><stop offset="0" stop-color="#fff6e8"/><stop offset=".45" stop-color="#cfc0ac"/><stop offset="1" stop-color="#85776a"/></linearGradient><linearGradient id="jet" x1="0" x2="1" y1="0" y2=".5"><stop offset="0" stop-color="#4a4845"/><stop offset=".4" stop-color="#141312"/><stop offset="1" stop-color="#020202"/></linearGradient></defs></svg>
+<main id="game" hidden>
+  <div id="board" aria-label="Chessboard"></div>
+  <div id="side">
+    <div id="foe"></div>
+    <div id="msg" role="status"></div>
+    <div id="moves" role="log" aria-label="What your opponent has said" tabindex="0" hidden></div>
+    <div id="goal" hidden></div>
+    <div id="btn"><button id="tip">Hint</button><button id="back">Take back</button><button id="flip">Turn board</button><button id="quit">Resign</button><button id="home">Leave</button></div>
+  </div>
+</main>
+<div id="end" hidden role="dialog" aria-modal="true" aria-labelledby="endT"><div><img id="endI" alt=""><i id="endC"></i><i id="endM" class="gem"></i><div><h2 id="endT"></h2><p id="endQ"></p><p id="endP"></p><p id="endN" hidden></p><div class="r"><button class="go" id="again">Play again</button><button id="other">Choose another opponent</button></div><a id="more2" href="https://www.wapublishing.co.uk" target="_blank" rel="noopener">Learn more about The Whitfield Saga at <u>www.wapublishing.co.uk</u></a></div></div></div>
+
+<script src="engine.js"></script>
+<script src="lines.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const MEN=[['wayne','King Wayne'],['lazarus','Lazarus Whitfield'],['shannon','Shannon Whitfield'],['andrew','Andrew Romanov'],['david','David Whitfield'],['elizabeth','Elizabeth Whitfield'],['pyro','Pyro'],['lionel','Lionel Brady']],NAME=Object.fromEntries(MEN);
+/* Time Attack, seconds to beat: bronze, silver, gold */
+const PAR={lazarus:[900,360,180],wayne:[900,420,180],shannon:[1200,540,300],andrew:[1200,600,300],david:[1500,720,420],elizabeth:[1800,840,480],pyro:[1800,900,540],lionel:[2100,1080,720]};
+/* other outfits, each won with a gold in Time Attack: add one here with its picture and its head and shoulders */
+const FITS={pyro:['pyro-farmer','Farmer Pyro','He tried retirement. The scarecrows left.'],lazarus:['lazarus-hungover2','Hungover Lazarus','It’s four in the afternoon. Still early.'],david:['david-slob2','Slob David','That was a clean vest weeks ago.'],elizabeth:['elizabeth-princess2','Princess Elizabeth','There’s a knife under here somewhere.'],wayne:['wayne-pauper','Pauper Wayne','My other suit’s at the cleaners.'],shannon:['shannon-combat3','Combat Shannon','Dinner time with the kids.'],andrew:['andrew-cyborg2','Cyborg Andrew','I don’t feel the cold anymore.'],lionel:['lionel-primal2','Primal Lionel','I hate you, Wayne. So much.']};
+const fitOpen=k=>!!(save.time&&save.time.best[k]!=null&&save.time.best[k]<=PAR[k][2]);
+const worn=k=>!!(FITS[k]&&save.fit&&save.fit[k]&&fitOpen(k));
+const PIC=(k,plain)=>!plain&&worn(k)?FITS[k][0]+'.webp':k+(['lazarus','shannon','elizabeth','pyro'].includes(k)?'2':'')+'.webp';
+const headCss=(k,i)=>worn(k)?`background:url(${FITS[k][0]}-head.webp) center/100% 100%`:`background-position:${i/7*100}% 0`;
+/* how many hints, and how many take-backs, you get against each */
+const HELP={wayne:3,lazarus:3,shannon:2,elizabeth:1,pyro:1,andrew:2,david:1,lionel:0};
+/* rooms made so far; anyone without one gets the plain dark table */
+const ROOM={wayne:'wayne-room2.webp',lazarus:'lazarus-room2.webp',shannon:'shannon-room2.webp',elizabeth:'elizabeth-room2.webp',pyro:'pyro-room2.webp',andrew:'andrew-room2.webp',david:'david-room.webp',lionel:'lionel-room.webp',chamber:'chamber.webp',phoenix:'place-phoenix.webp',sunset:'place-phoenix-sunset.webp',krashnov:'place-krashnov.webp',greentown:'place-greentown.webp',jungle:'place-jungle.webp',republic:'place-republic.webp'};
+/* the colour each character's latest words appear in */
+const VOICE={wayne:'#f0bd45',lazarus:'#35d6c9',shannon:'#c0a0ff',elizabeth:'#8fe06a',pyro:'#ff8a3d',andrew:'#b5dcf7',david:'#5c8ff5',lionel:'#c4d0de'};
+/* each character's colours on the board: squares picked up from and moved to, dots showing where you can go, strength of the last-move tint, then the light and dark of a king in check */
+const MARK={pyro:['205,88,22','255,176,112','.40','#ffb06a','#c04a0c'],elizabeth:['62,140,44','168,232,132','.42','#b4f293','#3b8526'],shannon:['118,74,205','196,168,255','.42','#d3bbff','#6c3fc4'],lazarus:['22,150,143','110,228,218','.42','#74eee1','#0f8a83'],wayne:['201,150,46','236,205,140','.30','#ffd766','#c98a12'],andrew:['96,158,204','181,220,247','.38','#c6ecff','#5fa9d8'],david:['44,92,214','122,162,255','.42','#6f9dff','#1f4fc4'],lionel:['148,166,190','214,224,236','.42','#c3ccd6','#5c6876']};
+/* her, not his */
+const HERS=['shannon','elizabeth'],his=k=>HERS.includes(k)?'her':'his';
+const LEVEL={wayne:'Easy',lazarus:'Easy',shannon:'Medium',elizabeth:'Hard',pyro:'Hard',andrew:'Medium',david:'Hard',lionel:'Expert'};
+const STAT=['Aggression','Ruthlessness','Intelligence','Defence'];
+const bars=w=>'<div class="st">'+STAT.map((s,i)=>`<span>${s}</span><i role="img" aria-label="${WHO[w].stats[i]} out of 5">${[1,2,3,4,5].map(n=>`<u class="${n<=WHO[w].stats[i]?'on':''}"></u>`).join('')}</i>`).join('')+'</div>';
+
+/* what this browser remembers: figures won, and a game left half played */
+const KEY='whitfield-chess-2';let save={won:[],game:null};
+try{save=Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+delete save.open;delete save.peek;
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+
+/* ---- choosing an opponent ---- */
+let who='wayne',me=1;
+$('row').style.setProperty('--n',MEN.length);
+$('men').innerHTML=MEN.map(([k,n])=>`<button class="man" id="m-${k}" data-k="${k}"><img src="${PIC(k)}" alt=""><span class="info"><b>${n}<small>${LEVEL[k]}</small></b>${bars(k)}<span class="why"></span></span><svg class="lock" viewBox="0 0 40 48" aria-hidden="true"><path d="M10 22v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#d3aa55" stroke-width="4"/><rect x="4" y="21" width="32" height="24" fill="#d3aa55"/><path d="M20 29v8" stroke="#17110a" stroke-width="4"/></svg></button>`).join('');
+/* ---- the ladder: beat any one character at a level to open the next; Lionel waits until all the others are beaten ---- */
+const BEFORE={Medium:'Easy',Hard:'Medium'};
+const needs=k=>{const w=x=>save.won.includes(x),l=LEVEL[k];if(w(k))return [];if(l=='Expert')return MEN.map(m=>m[0]).filter(m=>m!=k&&!w(m));const g=MEN.map(m=>m[0]).filter(m=>LEVEL[m]==BEFORE[l]);return g.some(w)?[]:g};
+const short=k=>NAME[k].replace(/ .*/,'').replace('King','King Wayne'),list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const why=k=>LEVEL[k]=='Expert'?'Beat everyone else to unlock':`Beat one ${BEFORE[LEVEL[k]]} character to unlock`;
+function menu(){
+  for(const b of document.querySelectorAll('.man')){const k=b.dataset.k,shut=needs(k).length>0;b.classList.toggle('shut',shut);b.querySelector('.why').textContent=shut?why(k):''}
+  for(const b of document.querySelectorAll('.man'))b.setAttribute('aria-pressed',b.dataset.k==who);
+  $('asW').setAttribute('aria-pressed',me>0);$('asB').setAttribute('aria-pressed',me<0);{const shut=needs(who).length>0;$('start').textContent=shut?'Locked':'Play '+NAME[who];$('start').disabled=shut}
+  $('row').innerHTML=MEN.map(([k,n])=>{const w=save.won.includes(k);return `<img src="${PIC(k)}" class="${w?'':'no'}" alt="${w?n:'Not won yet'}">`}).join('');
+  $('tally').textContent=save.won.length==MEN.length?'You have the full set.':save.won.length?`${save.won.length} of ${MEN.length} won.`:'Beat a character to win their figure.'}
+/* ---- the carousel: drag or flick, tap a figure at the side, use the arrows, or the arrow keys ---- */
+const cards=[...document.querySelectorAll('.man')],MANY=cards.length;let spot=0,anim=0,grab=null,moved=false;
+const gapW=()=>Math.min(250,Math.max(130,$('stage').clientWidth*.235)),wrap=x=>((x%MANY)+MANY)%MANY;
+function spin(){const W=gapW(),room=innerHeight<=500?52:0;cards.forEach((c,i)=>{let d=wrap(i-spot);if(d>MANY/2)d-=MANY;const a=Math.abs(d),near=Math.max(0,1-a);
+    c.style.transform=`translateX(${(d*W+Math.sign(d)*Math.min(a,1)*W*.12+(d>0?Math.min(a,1)*room:0)).toFixed(1)}px) scale(${(1-.4*Math.min(a,1)-.1*Math.max(0,a-1)).toFixed(3)})`;
+    c.style.setProperty('--c',Math.max(0,near*2-1).toFixed(3));c.style.opacity=a>2.7?0:Math.max(.12,1-.45*Math.min(a,1)-.27*Math.max(0,a-1));
+    c.style.zIndex=10-Math.round(a);c.style.visibility=a>2.7?'hidden':'';c.tabIndex=a<.5?0:-1});
+  const k=cards[Math.round(wrap(spot))%MANY].dataset.k;if(k!=who){opening++;who=k;menu()}}
+function glide(to){cancelAnimationFrame(anim);const from=spot,t0=performance.now(),T=matchMedia('(prefers-reduced-motion:reduce)').matches?1:260+90*Math.abs(to-from);
+  (function f(t){const x=Math.min(1,Math.max(0,(t-t0)/T));spot=from+(to-from)*(1-Math.pow(1-x,3));if(x==1)spot=wrap(Math.round(to));spin();if(x<1)anim=requestAnimationFrame(f)})(t0)}
+const face=k=>{const i=cards.findIndex(c=>c.dataset.k==k);let d=wrap(i-spot);if(d>MANY/2)d-=MANY;glide(spot+d)};
+$('stage').addEventListener('pointerdown',e=>{moved=false;if(e.target.closest('.flick')||e.button)return;cancelAnimationFrame(anim);grab={x:e.clientX,p:spot,id:e.pointerId,lx:e.clientX,lt:e.timeStamp,v:0}});
+$('stage').addEventListener('pointermove',e=>{if(!grab||e.pointerId!=grab.id)return;const dx=e.clientX-grab.x;if(!moved&&Math.abs(dx)<7)return;
+  if(!moved){moved=true;$('stage').setPointerCapture(e.pointerId);$('stage').classList.add('drag')}
+  const dt=e.timeStamp-grab.lt;if(dt>0)grab.v=.6*grab.v+.4*(e.clientX-grab.lx)/dt;grab.lx=e.clientX;grab.lt=e.timeStamp;spot=grab.p-dx/gapW();spin()});
+function drop(e){if(!grab||e.pointerId!=grab.id)return;const g=grab;grab=null;$('stage').classList.remove('drag');
+  if(!moved){if(Math.abs(spot-Math.round(spot))>.001)glide(Math.round(spot));return}
+  const v=e.timeStamp-g.lt>90?0:g.v;let to=Math.round(spot-v*170/gapW());const b=Math.round(g.p);if(to==b&&Math.abs(v)>.25)to=b-Math.sign(v);glide(Math.max(Math.round(spot)-3,Math.min(Math.round(spot)+3,to)))}
+$('stage').addEventListener('pointerup',drop);$('stage').addEventListener('pointercancel',drop);
+$('men').onclick=e=>{const b=e.target.closest('.man');if(b&&!moved)face(b.dataset.k);moved=false};
+$('prev').onclick=()=>glide(Math.round(spot)-1);$('next').onclick=()=>glide(Math.round(spot)+1);
+addEventListener('keydown',e=>{if(($('cover')&&!$('cover').classList.contains('gone'))||!$('challenge').hidden||!$('attack').hidden||!$('closet').hidden||$('pick').hidden||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key=='ArrowLeft')$('prev').click();if(e.key=='ArrowRight')$('next').click()});
+$('stage').face=face;addEventListener('resize',spin);
+/* ---- COSTUMES: every outfit on one page, in shadow until it's won with a gold in Time Attack. Tap one to wear it, again to take it off. ---- */
+function wardrobe(){const K=MEN.map(m=>m[0]).filter(k=>FITS[k]);
+  $('rail').innerHTML=K.map(k=>{const o=fitOpen(k),w=worn(k);return `<button class="coat ${o?'':'shut'} ${w?'on':''}" data-k="${k}" aria-pressed="${w}" ${o?'':'aria-disabled="true"'}>${o?'':'<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M10 22v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#d3aa55" stroke-width="4"/><rect x="4" y="21" width="32" height="24" fill="#d3aa55"/><path d="M20 29v8" stroke="#17110a" stroke-width="4"/></svg>'}<img src="${FITS[k][0]}.webp" alt=""><b>${FITS[k][1]}</b>${o&&FITS[k][2]?`<i>“${FITS[k][2]}”</i>`:''}<span>${o?w?'Tap to take off':'Tap to wear':`Win gold against ${short(k)} in Time Attack`}</span></button>`}).join('')}
+$('rail').onclick=e=>{const b=e.target.closest('.coat');if(!b||!fitOpen(b.dataset.k))return;const k=b.dataset.k;save.fit=save.fit||{};save.fit[k]=!worn(k);keep();document.querySelector('#m-'+k+' img').src=PIC(k);menu();wardrobe()};
+$('unwear').onclick=()=>cover();
+$('asW').onclick=()=>{me=1;menu()};$('asB').onclick=()=>{me=-1;menu()};
+
+/* ---- the pieces ---- */
+const FOOT='<path d="M20 90v-8q8-3 9-10h42q1 7 9 10v8z"/>';
+const ART={1:FOOT+'<path d="M35 72q9-11 8-26h14q-1 15 8 26z"/><path d="M37 47h26v-6H37z"/><circle cx="50" cy="29" r="13"/>',
+2:FOOT+'<path d="M29 72c0-17 15-21 17-33-7 6-13 10-19 8-6-2-7-9-3-13 6-7 9-14 19-18l3-9 8 8c18 4 25 25 22 57z"/><circle cx="43" cy="28" r="2.6" class="e"/>',
+3:FOOT+'<path d="M34 72q9-8 9-19h14q0 11 9 19z"/><path d="M36 54h28v-6H36z"/><path d="M50 13c12 9 17 18 13 27q-2 6-8 8H45q-6-2-8-8c-4-9 1-18 13-27z"/><path d="M52 24l6 11" class="l"/><circle cx="50" cy="11" r="4.5"/>',
+4:FOOT+'<path d="M32 72l4-32h28l4 32z"/><path d="M28 40V18h10v7h7v-7h10v7h7v-7h10v22z"/>',
+5:FOOT+'<path d="M31 72L21 31l14 14 4-22 11 20 11-20 4 22 14-14-10 41z"/><circle cx="20" cy="27" r="4.5"/><circle cx="38" cy="19" r="4.5"/><circle cx="62" cy="19" r="4.5"/><circle cx="80" cy="27" r="4.5"/>',
+6:FOOT+'<path d="M33 72L24 44q3-13 15-10l11 9 11-9q12-3 15 10l-9 28z"/><path d="M46 38V24h-8v-8h8V7h8v9h8v8h-8v14z"/>'};
+const man=v=>{const w=v>0,f=w?'url(#silver)':'url(#jet)',s=w?'#17130f':'#b8b1a5';return `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${f}" stroke="${s}" stroke-width="3" stroke-linejoin="round">${ART[Math.abs(v)].replace(/class="e"/g,`fill="${s}" stroke="none"`).replace(/class="l"/g,'fill="none"')}</g></svg>`};
+const PN=['','pawn','knight','bishop','rook','queen','king'];
+
+/* ---- the game ---- */
+let sticky=false;
+let g,sans,mem,left={tip:0,back:0},tip=null,sel=-1,view=1,busy=false,done=false,job=0,last=0;
+const cells=[...Array(64)].map(()=>{const b=document.createElement('button');b.className='sq';$('board').append(b);return b});
+const at=i=>{const r=i>>3,x=i&7;return view>0?r*16+x:(7-r)*16+7-x};
+/* the squares of the last move stay lit for a few seconds, then fade away */
+let lastKey='',lastGone=false,lastT=0;
+function lit(){const k=job0+'/'+sans.length;if(k==lastKey)return;lastKey=k;lastGone=false;clearTimeout(lastT);
+  lastT=setTimeout(()=>{lastGone=true;const old=cells.filter(c=>c.classList.contains('last'));old.forEach(c=>c.classList.add('fade'));setTimeout(()=>old.forEach(c=>c.classList.remove('last','fade')),800)},3500)}
+function draw(){
+  lit();
+  const can=sel>=0?g.legal().filter(m=>(m&127)==sel):[],chk=g.check()?(g.t>0?g.wk:g.bk):-1;
+  cells.forEach((b,i)=>{const s=at(i),v=g.b[s],c=can.some(m=>(m>>7&127)==s);
+    b.className='sq'+(((s>>4)+s)&1?' d':'')+(last&&!lastGone&&((last&127)==s||(last>>7&127)==s)?' last':'')+(s==chk?' chk':'')+(guard.includes(s)?' guard':'')+(s==sel?' sel':'')+(tip&&tip.includes(s)?' tip':'')+(c?' can'+(v?' cap':''):'');
+    b.innerHTML=(v?man(v):'')+(i>55?`<em class="f">${sq(s)[0]}</em>`:'')+(i%8?'':`<em class="r">${sq(s)[1]}</em>`);
+    b.setAttribute('aria-label',sq(s)+(v?` ${v>0?'white':'black'} ${PN[Math.abs(v)]}`:''))});
+  chat();goal();$('game').dataset.moves=sans.join(' ');
+  $('quit').disabled=done;
+  const mine=!busy&&!done&&g.t==me;
+  $('tip').hidden=$('back').hidden=!!ch||!HELP[who];$('tip').textContent='Hint '+left.tip;$('back').textContent='Take back '+left.back;
+  $('tip').disabled=!mine||!(left.tip||tip);$('back').disabled=!mine||!left.back||sans.length<(me>0?2:3)}
+const say=t=>$('msg').textContent=t;
+/* ---- what they say: every few moves, about what has just happened ---- */
+let was='',talk={n:0,log:[]},shown=null;
+/* everything said this game stays on screen, newest at the bottom; only touched when something new is said, so scrolling back isn't disturbed */
+function chat(){const L=talk.log,b=$('moves'),k=job0+' '+L.length;b.hidden=!L.length;if(k==shown)return;shown=k;b.innerHTML=L.map(t=>`<p>“${t}”</p>`).join('');b.scrollTop=1e6;low=true}
+let job0=0,low=true;
+/* stay on the newest remark unless the player has scrolled up to read */
+$('moves').onscroll=()=>{const b=$('moves');low=b.scrollTop+b.clientHeight>b.scrollHeight-12};
+if(window.ResizeObserver)new ResizeObserver(()=>{if(low)$('moves').scrollTop=1e6}).observe($('moves'));
+function line(kind){const L=TALK[who][kind],h=(save.heard=save.heard||{}),k=who+' '+kind;let u=h[k]||[];
+  let free=L.map((_,i)=>i).filter(i=>!u.includes(i));if(!free.length){const l=u[u.length-1];u=[];free=L.map((_,i)=>i).filter(i=>i!=l)}
+  const i=free[Math.random()*free.length|0];h[k]=[...u,i];return L[i]}
+const speak=kind=>{talk.log.push(line(kind));talk.kind=kind;talk.n=0;return true};
+function react(s,mine,j,tide,trick){const n=talk.n,x=s.includes('x'),chk=s.includes('+'),odds=Math.random()<.75;
+  if(mine){talk.n++;talk.now=(chk&&n>=2&&speak('checked'))||(x&&n>=2&&odds&&speak('taken'));return}
+  if(talk.now){talk.now=false;return}
+  if((trick=='slip'&&n>=3&&TALK[who].slip&&speak('slip'))||(was=='trap'&&n>=1&&speak('trap'))||(trick=='shine'&&n>=3&&Math.random()<.5&&TALK[who].shine&&speak('shine')))return;
+  if((j=='poor'&&n>=2&&speak('poor'))||(chk&&n>=2&&speak('check'))||(j=='good'&&n>=2&&speak('good'))||(x&&n>=3&&odds&&speak('takes'))||(tide&&n>=3&&Math.random()<.7&&speak(tide))||(n>=4&&speak('chat')))return}
+/* every room is fetched and made ready while you are still choosing, nearest first, so the room, the figure and the board appear together */
+const rooms={},ready={};
+function warm(k){if(k.endsWith('*'))return document.querySelector('#m-'+k.slice(0,-1)+' img').decode().catch(()=>{});if(!ready[k]){const im=rooms[k]=new Image();im.className='back';im.alt='';im.src=ROOM[k];ready[k]=im.decode().catch(()=>{})}return ready[k]}
+async function warmAll(){const i=cards.findIndex(c=>c.dataset.k==who);for(const d of [0,1,-1,2,-2,3,-3,4])await warm(cards[(i+d+MANY)%MANY].dataset.k)}
+let opening=0;
+/* wait for the room, but never more than a few seconds on a bad connection */
+function enter(old){const k=old?old.who:who,id=++opening,slow=setTimeout(()=>{$('start').textContent='Opening...'},200);
+  return Promise.race([Promise.all([warm(k),document.querySelector('#m-'+k+' img').decode().catch(()=>{})]),new Promise(f=>setTimeout(f,5000))]).then(()=>{clearTimeout(slow);if(id!=opening)return;who=k;menu();begin(old)})}
+function begin(old,c=null){
+  ch=c;if(c){who=c.who;me=c.me}
+  opening++;quiet();warm(c?c.room||'chamber':old?old.who:who);
+  $('pick').hidden=true;$('game').hidden=false;$('end').hidden=true;scrollTo(0,0);
+  g=new Game(c&&c.fen||START);sans=[];mv=[];track=null;mem={};tip=null;left={tip:HELP[who],back:HELP[who]};sel=-1;done=false;busy=false;last=0;job++;job0++;spent=old&&c&&c.ta?old.spent*1000:0;since=0;talk=old&&old.talk&&old.talk.log?old.talk:{n:0,log:[]};if(!old&&!c)speak('start');
+  if(old){if(!c){who=old.who;me=old.me}mem=old.mem||{};left=old.left||{tip:HELP[who],back:HELP[who]};for(const s of old.sans){const m=g.legal().find(m=>g.san(m)==s);if(!m)break;g.play(m);sans.push(s);mv.push(m);last=m}}
+  view=me;{const z=document.documentElement.style;z.setProperty('--voice',VOICE[who]);['--mark','--dot','--soft','--lit1','--lit2'].forEach((k,i)=>z.setProperty(k,MARK[who][i]));$('game').style.setProperty('--gold',VOICE[who])}$('game').classList.toggle('room',!!ROOM[who]);$('game').classList.toggle('out',!!(c&&c.ta));{const old=document.querySelector('#game>.back'),im=rooms[c?c.room||'chamber':who];if(old!=im){if(old)old.remove();$('game').prepend(im)}}$('foe').innerHTML=`<img src="${PIC(who)}" alt=""><div><b>${NAME[who]}<small>${c?c.ta?PLACE[who][1]:'Challenge '+(CHAL.indexOf(c)+1):LEVEL[who]}</small></b>${bars(who)}</div>`;store();draw();turn()}
+const store=()=>{if(ch&&ch.ta){if(done||!sans.length)delete save.time.games[ch.who];else save.time.games[ch.who]={sans,mem,spent:timeNow()};keep();return}if(ch){if(done||!sans.length)delete save.chal.games[ch.id];else save.chal.games[ch.id]={sans,mem};keep();return}save.game=done||!sans.length?null:{who,me,sans,mem,left,talk};keep()};
+function move(m,j,tide){run(false);if(!sticky||g.t==me)quiet();const s=g.san(m),mine=g.t==me,aided=tip&&tip[0]==(m&127)&&tip[1]==(m>>7&127);const was2=ch&&ch.id=='kin'?{d:dark(),s:spare()}:null;g.play(m);sans.push(s);mv.push(m);last=m;sel=-1;tip=null;const o=g.over();
+  if(ch){const v=verdict(o);if(v)done=true;if(was2)track=was2.d;store();draw();if(v){busy=false;setTimeout(()=>finishC(v),900)}else{turn();if(was2)kinNews(was2)}return}
+  if(o)done=true;else{if(mine)talk.aided=!!aided;react(s,mine,j=='good'&&talk.aided?'':j,tide,mine?'':mem.trick)};store();draw();if(o)setTimeout(()=>finish(o),700);else turn()}
+function turn(){run(g.t==me);if(g.t==me){busy=false;draw();say(g.check()?'You are in check.':'Your move.');return}
+  busy=true;draw();say(NAME[who]+' is thinking.');ask()}
+
+/* each opponent thinks in the background so the page never freezes */
+let helper=null;try{helper=new Worker('engine.js');helper.onmessage=e=>reply(e.data);helper.onerror=()=>{helper=null;if(busy)local()}}catch(e){helper=null}
+const PACE={wayne:1200,lazarus:900,shannon:800,elizabeth:900,pyro:900,andrew:1000,david:600,lionel:300};let asked=0,q;
+function ask(){asked=Date.now();q={id:++job,who,sans:[...sans],mem,...(ch?{ch:1,fen:ch.fen,depth:ch.depth}:{})};if(helper)helper.postMessage(q);else local()}
+function local(){const x=q;setTimeout(()=>{if(x.id==job)reply(answer(x))},40)}
+function reply(a){if(a.id!=job)return;
+  if(a.hint){busy=false;const m=g.legal().find(m=>g.san(m)==a.hint);tip=[m&127,m>>7&127];left.tip--;store();draw();say('Try '+PN[Math.abs(g.b[m&127])]+' from '+sq(m&127)+' to '+sq(m>>7&127)+'.');return}
+  setTimeout(()=>{if(a.id!=job||done)return;busy=false;was=mem.trick=='trap'&&sans[sans.length-1]==mem.lure?'trap':'';mem=a.mem;move(g.legal().find(m=>g.san(m)==a.san),a.judge,a.tide)},Math.max(0,(ch&&ch.id=='kin'?900:PACE[who])-(Date.now()-asked)))}
+
+$('tip').onclick=()=>{hush();if(busy||done||g.t!=me||tip||!left.tip)return;busy=true;sel=-1;draw();say('Looking for a good move.');q={id:++job,who,sans:[...sans],hint:1};if(helper)helper.postMessage(q);else local()};
+/* undo your last move and the answer to it */
+$('back').onclick=()=>{hush();if(busy||done||g.t!=me||!left.back||sans.length<(me>0?2:3))return;const keepS=sans.slice(0,-2);left.back--;g=new Game();sans=[];last=0;for(const s of keepS){const m=g.legal().find(m=>g.san(m)==s);g.play(m);sans.push(s);last=m}mem={...mem,last:null};talk.now=false;tip=null;sel=-1;store();draw();say('Taken back. Your move.')};
+/* ---- a helping hand on Easy: say why a move isn't allowed and light up the piece that's stopping it ---- */
+let guard=[],helpT=0;
+const note=document.createElement('p');note.id='note';note.setAttribute('role','status');note.hidden=true;$('board').append(note);
+function quiet(){sticky=false;clearTimeout(helpT);helpT=0;guard=[];note.hidden=true}
+function hush(){if(helpT&&!sticky)quiet()}
+/* the note sits just above the board; where the board fills the screen it lies over the edge furthest from the pieces it's about */
+function show(t,sqs){note.textContent=t;note.className='';note.hidden=false;const room=$('board').getBoundingClientRect().top;
+  if(room<note.offsetHeight+11){const rows=[...sqs,sel,me>0?g.wk:g.bk].filter(q=>q>=0).map(q=>view>0?q>>4:7-(q>>4)),top=Math.min(...rows),low=7-Math.max(...rows);note.className=top>=low?'over':'over low'}}
+function explain(t,sqs){sticky=false;clearTimeout(helpT);guard=sqs;show(t,sqs);helpT=setTimeout(()=>{quiet();draw()},7000)}
+/* every enemy piece that attacks square k on board b */
+function hitting(b,k){const o=[],by=-me;for(let s=0;s<120;s++){if(s&0x88||b[s]*by<=0)continue;const v=Math.abs(b[s]);
+    if(v==1){const f=by>0?-16:16;if(s+f-1==k||s+f+1==k)o.push(s);continue}
+    const slide=v>=3&&v<=5;for(const d of DIR[v]){let to=s+d;while(!(to&0x88)){if(to==k){o.push(s);break}if(b[to]||!slide)break;to+=d}}}
+  return o}
+const beside=(a,b)=>Math.abs((a>>4)-(b>>4))<2&&Math.abs((a&7)-(b&7))<2;
+/* returns what to say, or nothing if the piece simply doesn't move that way */
+function whyNot(from,to){
+  const king=me>0?g.wk:g.bk,isKing=from==king,now=hitting(g.b,king),nm=q=>PN[Math.abs(g.b[q])],one=now[0];
+  const out=()=>{if(now.length>1)return [`Two pieces are checking you, so your king has to move.`,now];
+    const n=nm(one),block=Math.abs(g.b[one])!=2&&!beside(one,king);return [isKing?`Your king has nowhere safe to go. Take the ${n}${block?' or block it':''}.`:`You're in check from the ${n}. Move your king${block?', take it or block it':' or take it'}.`,now]};
+  const pseudo=g.gen().filter(m=>(m&127)==from&&(to<0||(m>>7&127)==to));
+  if(to<0)return isKing?(now.length?out():null):now.length?out():pseudo.length?pinned(from,pseudo[0]):null;
+  if(!pseudo.length)return null;
+  if(!isKing)return now.length?out():pinned(from,pseudo[0]);
+  const b=g.b.slice();b[to]=b[from];b[from]=0;const h=hitting(b,to);if(!h.length)return null;
+  const best=h.find(q=>Math.abs(g.b[q])!=6);if(best===undefined)return [g.b[to]?`You can't take that. It's protected by the king.`:`Two kings can't stand next to each other.`,h];
+  return [g.b[to]?`You can't take that. It's protected by the ${nm(best)}.`:`Your king can't go there. The ${nm(best)} is guarding it.`,[best]]}
+function pinned(from,m){const b=g.b.slice(),to=m>>7&127;b[to]=b[from];b[from]=0;if(m>>17==1)b[to+(me>0?16:-16)]=0;const h=hitting(b,me>0?g.wk:g.bk);
+  return h.length?[`That piece can't leave. It's shielding your king from the ${PN[Math.abs(g.b[h[0]])]}.`,h]:null}
+
+$('board').onclick=e=>{const b=e.target.closest('.sq');if(!b||busy||done||g.t!=me)return;const s=at(cells.indexOf(b));hush();
+  if(sel>=0){const ms=g.legal().filter(m=>(m&127)==sel&&(m>>7&127)==s);if(ms.length==1)return move(ms[0]);if(ms.length)return promote(ms);
+    if(LEVEL[who]=='Easy'&&g.b[s]*me<=0){const x=whyNot(sel,s);if(x){explain(...x);draw();return}}}
+  sel=g.b[s]*me>0&&s!=sel?s:-1;
+  if(sel>=0&&LEVEL[who]=='Easy'&&!g.legal().some(m=>(m&127)==sel)){const x=whyNot(sel,-1);if(x)explain(...x)}
+  draw()};
+function promote(ms){const d=document.createElement('div');d.id='pro';d.innerHTML='<div>'+ms.map((m,i)=>`<button data-i="${i}" aria-label="${PN[m>>14&7]}">${man((m>>14&7)*me)}</button>`).join('')+'</div>';
+  d.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');d.remove();if(b)move(ms[+b.dataset.i]);else{sel=-1;draw()}};$('board').append(d)}
+function finish(o){
+  if(ch)return finishC({win:false,k:o});$('end').classList.remove('cupwin','medal');$('endQ').hidden=false;$('again').textContent='Play again';$('other').textContent='Choose another opponent';$('again').className='go';$('other').className='';
+  const n=NAME[who],win=o=='checkmate'&&g.t!=me,lose=o=='resign'||(o=='checkmate'&&g.t==me),first=win&&!save.won.includes(who);
+  const shutWas=MEN.filter(m=>needs(m[0]).length).map(m=>m[0]);if(first){save.won.push(who)}store();
+  const opened=shutWas.filter(k=>!needs(k).length);
+  $('endQ').textContent='“'+line(win?'lose':lose?'win':'draw')+'”';keep();$('endI').src=PIC(who);$('endT').textContent=win?`You beat ${n}`:lose?`${n} wins`:'A draw';
+  $('endP').textContent=win?`Checkmate. The game lasted ${Math.ceil(sans.length/2)} moves. ${first?(HERS.includes(who)?'Her':'His')+' figure is now on your shelf, and '+(HERS.includes(who)?'she':'he')+'’s open in Time Attack.':`You already have ${his(who)} figure.`}`:o=='resign'?'You resigned.':lose?`Checkmate. The game lasted ${Math.ceil(sans.length/2)} moves.`:{stalemate:'Stalemate: no legal moves left.',material:'Neither side has enough pieces left to win.',fifty:'Fifty moves without a capture or a pawn move.',threefold:'The same position came up three times.'}[o];
+  $('endN').hidden=!opened.length;$('endN').textContent=opened.length?(opened[0]=='lionel'?'Lionel Brady will see you now.':`${LEVEL[opened[0]]} is open: ${list(opened.map(short))}.`):'';
+  $('end').classList.toggle('beat',win);say($('endT').textContent+'.');$('end').hidden=false;$('again').focus()}
+let sure=0;$('quit').onclick=()=>{if(done)return;if(!sure){$('quit').textContent='Sure?';sure=setTimeout(()=>{sure=0;$('quit').textContent='Resign'},2500);return}clearTimeout(sure);sure=0;$('quit').textContent='Resign';done=true;job++;busy=false;finish('resign')};
+const home=()=>{quiet();job++;busy=false;$('end').hidden=true;$('game').hidden=true;$('pick').hidden=false;if(ch){const was=ch;run(false);if(was.ta&&!done)store();ch=null;if(stood){who=stood.who;me=stood.me}was.ta?showAttack(was.metal):showCabinet()}spot=cards.findIndex(c=>c.dataset.k==who);menu();spin();scrollTo(0,0)};
+$('home').onclick=home;$('other').onclick=home;$('again').onclick=()=>begin(null,ch);$('flip').onclick=()=>{view=-view;draw()};
+$('start').onclick=()=>{if(needs(who).length)return;const o=save.game;enter(o&&o.who==who&&o.me==me?o:null)};
+/* ---- CHALLENGE MODE: ten challenges, ten trophies. Kept apart from Standard Play.
+   To add another cabinet of ten later: another list like this one and another pair of cabinet pictures. ----
+   me: 1 white, -1 black.  fen: a set-up board.  depth: how far ahead they look, if not their usual. */
+const CHAL=[
+{id:'archive',name:'Opening the Archive',who:'wayne',me:1,fen:'1n4k1/pp3ppp/2p5/8/8/1P1q2P1/P1Q2P1P/4R1K1 w - - 0 1',limit:1,text:'King Wayne is one move from checkmate. Find it.'},
+{id:'promo',name:'Promotion Prize',who:'lazarus',me:1,text:'Get a pawn to the far end, then checkmate Lazarus.'},
+{id:'hold',name:'Hold Your Ground',who:'andrew',me:1,hold:30,text:'Survive 30 moves against Andrew. Don’t win. Don’t draw. Just hold.'},
+{id:'three',name:'Three in a Row',who:'wayne',me:1,text:'Beat King Wayne three times in a row. Lose or draw, and you start again.'},
+{id:'pawn',name:'Pawn’s Revenge',who:'david',me:1,fen:'3r2k1/5ppp/p7/1p6/6P1/1P2Q2P/P4P2/2R3K1 w - - 0 1',text:'Checkmate David. A pawn has to make the final move.'},
+{id:'fifteen',name:'Academy Trial',who:'pyro',me:1,fen:'6k1/pp3p1p/2n3p1/8/8/1P6/P1Q2PPP/3R2K1 w - - 0 1',limit:15,text:'Checkmate Pyro in 15 moves or fewer.'},
+{id:'odds',name:'Against the Odds',who:'shannon',me:1,fen:'rnbqkbnr/pppppppp/8/8/8/8/8/RNBQKBNR w KQkq - 0 1',text:'Eight pieces against sixteen. Checkmate Shannon.'},
+{id:'queen',name:'Queen’s Guard',who:'elizabeth',me:1,text:'Checkmate Elizabeth without losing your queen. If she’s taken, it’s over. A new one won’t count.'},
+{id:'black',name:'The Other Side',who:'david',me:-1,text:'Checkmate David while you play black. He moves first.'},
+{id:'kin',name:'The Whitfield Challenge',who:'lionel',me:1,depth:3,text:'Checkmate Lionel with the king, queen, a bishop, a knight and a pawn all still alive.',more:'Get a pawn to the far end to bring one back.'}];
+const KIN=[['Wayne',6],['Elizabeth',5],['Shannon',3],['David',2],['Lazarus',1]];
+save.chal=Object.assign({won:[],streak:0,games:{}},save.chal);
+let ch=null,mv=[],track=null,picked=-1,stood=null,fresh=null;
+const shutC=i=>i==CHAL.length-1&&!CHAL.slice(0,-1).every(c=>save.chal.won.includes(c.id));
+const slot=n=>[337+[0,207,414,621,830][n%5],145+(n>4?248:0)];
+const tile=n=>{const [x,y]=slot(n);return `${(x/(1672-166)*100).toFixed(3)}% ${(y/(941-211)*100).toFixed(3)}%`};
+$('cups').innerHTML=CHAL.map((c,i)=>{const [x,y]=slot(i);return `<button class="cup" data-i="${i}" style="left:${x/16.72}%;top:${y/9.41}%"><i style="background-position:${tile(i)}"></i><svg viewBox="0 0 40 48" aria-hidden="true"><path d="M10 22v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#d3aa55" stroke-width="4"/><rect x="4" y="21" width="32" height="24" fill="#d3aa55"/><path d="M20 29v8" stroke="#17110a" stroke-width="4"/></svg></button>`}).join('');
+function cabinet(){const W=save.chal.won;
+  for(const b of document.querySelectorAll('.cup')){const i=+b.dataset.i,c=CHAL[i],w=W.includes(c.id);b.classList.toggle('won',w);b.classList.toggle('fresh',w&&fresh==c.id);b.classList.toggle('shut',shutC(i));b.setAttribute('aria-pressed',i==picked);b.setAttribute('aria-label',`${c.name}. ${w?'Trophy won':shutC(i)?'Locked':'Not won yet'}`)}
+  const s=$('sheet'),c=CHAL[picked];s.className=c?'':'none';
+  if(!c){s.innerHTML=`<p>${W.length==CHAL.length?'Every trophy is yours.':W.length?`${W.length} of ${CHAL.length} trophies won. Tap one of the shadows to see the challenge.`:'Tap one of the shadows to see the challenge.'}</p>`;return}
+  const shut=shutC(picked),old=save.chal.games[c.id];
+  s.innerHTML=`<div><h3>${c.name}</h3><p>${c.text}${c.more?' '+c.more:''}</p>${shut?'<p class="foe2">Unlocks when you’ve won the other nine trophies.</p>':c.id=='three'&&save.chal.streak?`<p class="foe2">${save.chal.streak} of 3 so far.</p>`:W.includes(c.id)?'<p class="foe2">Trophy won. You can play it again.</p>':''}</div><button class="go" id="begin" ${shut?'disabled':''}>${shut?'Locked':old?'Carry on':'Begin'}</button>`;
+  $('begin').onclick=()=>{if(!shutC(picked))enterC(c,save.chal.games[c.id])}}
+$('cups').onclick=e=>{const b=e.target.closest('.cup');if(!b)return;picked=+b.dataset.i;fresh=null;cabinet();if(!shutC(picked))warm(CHAL[picked].who+'*')};
+function showCabinet(){$('attack').hidden=$('closet').hidden=true;$('challenge').hidden=false;cabinet();warm('chamber')}
+/* wait for the chamber and the figure, as in Standard Play */
+function enterC(c,old){const id=++opening,b=$('begin');if(b)b.textContent='Opening...';
+  Promise.race([Promise.all([warm(c.room||'chamber'),document.querySelector('#m-'+c.who+' img').decode().catch(()=>{})]),new Promise(f=>setTimeout(f,5000))]).then(()=>{if(id!=opening)return;if(!ch)stood={who,me};begin(old||null,c);$('challenge').hidden=$('attack').hidden=true})}
+/* whose move numbers: yours only */
+const mineN=()=>me>0?Math.ceil(sans.length/2):sans.length>>1;
+const have=v=>g.b.includes(v*me);
+const pawns=()=>g.b.reduce((n,v)=>n+(v==me),0);
+const dark=()=>KIN.filter(k=>k[1]!=6&&!have(k[1])).map(k=>k[0]);
+const spare=()=>pawns()-1-[5,3,2].filter(v=>!have(v)).length;
+const promoted=()=>sans.some((s,i)=>s.includes('=')&&(i%2==0)==(me>0));
+/* where the queen you started with is now, or -1 once she's been taken */
+function herSquare(){let q=me>0?115:3;mv.forEach((m,i)=>{if(q<0)return;const f=m&127,to=m>>7&127,mine=(i%2==0)==(me>0);if(mine){if(f==q)q=to}else if(to==q)q=-1});return q}
+/* after every move: null to carry on, otherwise how it ended */
+function verdict(o){
+  const mate=o=='checkmate'&&g.t!=me,lost=o=='checkmate'&&g.t==me,n=mineN(),yes={win:true},no=k=>({win:false,k});
+  if(ch.ta)return mate?yes:lost?no('mated'):o?no('draw'):null;
+  if(ch.hold){if(mate)return no('early');if(lost)return no('mated');if(o)return no('soon');return g.t==me&&n>=ch.hold?yes:null}
+  if(ch.id=='kin'){if(mate)return dark().length?no('partial'):yes;if(lost)return no('mated');if(o)return no('draw');return spare()<0?no('family'):null}
+  if(mate){if(ch.id=='promo'&&!promoted())return no('nopromo');if(ch.id=='pawn'){const m=mv[mv.length-1];if(!(m>>14&7)&&Math.abs(g.b[m>>7&127])!=1)return no('notpawn')}return yes}
+  if(ch.id=='queen'&&herSquare()<0)return no('queen');
+  if(lost)return no('mated');if(o)return no('draw');
+  if(ch.limit&&g.t!=me&&n>=ch.limit)return no(ch.limit==1?'miss':'out');
+  if((ch.id=='promo'&&!promoted()||ch.id=='pawn')&&!pawns())return no('nopawns');
+  return null}
+function goal(){const b=$('goal');b.hidden=!ch;if(!ch)return;const c=ch;let x='';
+  if(c.ta){const h='ta'+job0;if(b.dataset.h!=h){b.innerHTML=`<b>${c.name}</b><span id="clock" role="timer"></span><div class="aim" data-m="x"></div>`;b.dataset.h=h}tick();return}
+  if(c.hold||c.limit){const left=Math.max(0,(c.hold||c.limit)-mineN());x=`<span class="big">${left}</span><p class="cap">${c.hold?(left==1?'move to survive':'moves to survive'):left==1?'move left':'moves left'}</p>`}
+  if(c.id=='three')x=`<div class="pips" role="img" aria-label="${save.chal.streak} of 3 won">${[1,2,3].map(n=>`<i class="${n<=save.chal.streak?'on':''}"></i>`).join('')}</div>`;
+  if(c.id=='promo'){const p=promoted();x=`<div class="state ${p?'':'off'}">${man(5*me)}<p>${p?'A pawn made it. Now finish him.':'No pawn has made it yet.'}</p></div>`}
+  if(c.id=='pawn')x=`<div class="state">${man(me)}<p>${pawns()} ${pawns()==1?'pawn':'pawns'} left</p></div>`;
+  if(c.id=='queen'){const q=herSquare()>=0;x=`<div class="state ${q?'':'off'}">${man(5*me)}<p>${q?'Your queen is safe.':'Your queen is gone.'}</p></div>`}
+  if(c.id=='kin'){const d=dark();x=`<div class="kin">${KIN.map((k,i)=>`<span class="${d.includes(k[0])?'off':''}${track&&track.includes(k[0])&&!d.includes(k[0])?' now':''}" aria-label="${k[0]}, ${d.includes(k[0])?'lost':'alive'}"><i style="${worn(k[0].toLowerCase())?`background:url(${FITS[k[0].toLowerCase()][0]}-head.webp) center/100% 100%`:`background-position:${i*25}% 0`}"></i>${k[0]}</span>`).join('')}</div>`}
+  const h=`<b>${c.name}</b><p>${c.text}</p>${x}`;if(b.dataset.h!=h){b.innerHTML=h;b.dataset.h=h}}
+/* the Whitfield Challenge tells you who you've lost and that you can still bring them back */
+function kinNews(before){if(!ch||ch.id!='kin'||done)return;const now=dark(),gone=now.filter(k=>!before.d.includes(k)),back=before.d.filter(k=>!now.includes(k)),s=spare(),her=k=>k=='David'?'him':'her';let t='';
+  if(gone.length)t=`You’ve lost ${gone[0]}. Get a pawn to the far end to bring ${her(gone[0])} back.`;
+  else if(back.length)t=`${back[0]} is back.`;
+  if(s==0&&(before.s>0||gone.length))t=(t?t+' ':'')+(pawns()==1&&!now.length?'That’s your last pawn. Lose him and you lose Lazarus for good.':'You can’t lose another pawn.');
+  if(t){explain(t,[]);sticky=true}}
+const SAY={early:['You checkmated him','You were meant to hold, not win.'],soon:['A draw','The game ended before you reached 30 moves.'],mated:['Checkmate',''],draw:['A draw','You needed to win this one.'],
+  nopromo:['You beat him, but...','No pawn made it to the far end first.'],notpawn:['You beat him, but...','A pawn has to make the final move.'],nopawns:['No pawns left','You needed one, and they’ve all been taken.'],
+  queen:['Your queen was taken','You had to keep her safe to the end.'],miss:['Not that one','There’s one move that ends it. Have another look.'],out:['Out of moves','That was your 15th, and Pyro is still standing.'],resign:['You resigned','']};
+function finishC(r){if(ch.ta)return finishT(r);$('end').classList.remove('medal');const c=ch,i=CHAL.indexOf(c),S=save.chal,E=$('end');let head,text='',quote='',next='',first=false,again='Try again';done=true;
+  if(c.id=='three'){if(r.win){S.streak++;if(S.streak<3){head=`${S.streak} of 3`;text=S.streak==1?'You beat King Wayne. Two more in a row to go.':'You beat King Wayne again. One more.';again='Next game'}}else S.streak=0}
+  if(r.win&&!head){first=!S.won.includes(c.id);if(first)S.won.push(c.id);if(c.id=='three')S.streak=0;head=c.name;text=first?'Challenge complete. The trophy is yours.':'Done it again. You already have this trophy.';again='Play again';if(first)fresh=c.id;
+    if(first&&!shutC(CHAL.length-1)&&S.won.length==CHAL.length-1)next='The Whitfield Challenge is open.'}
+  if(!r.win){[head,text]=SAY[r.k]||SAY.mated;
+    if(r.k=='mated')text=c.hold?'You didn’t hold your ground.':`${NAME[c.who]} wins.`;
+    if(c.id=='three')text=(text?text+' ':'')+'You’re back to the start: three in a row.'}
+  if(c.id=='kin'){if(r.win)quote='Congratulations. I never thought I’d meet my equal.';
+    else if(r.k=='partial'){const d=dark();head='You beat Lionel, but...';quote='You may have beaten me, but you didn’t save them all.';text=`${list(r.d||d)} didn’t make it.`}
+    else if(r.k!='draw'){head='Lionel wins';quote='The Whitfields are gone. The kingdom is mine now.';text=r.k=='family'?(pawns()?'There aren’t enough pawns left to bring everyone back.':'Your last pawn is gone, and Lazarus with him.'):r.k=='mated'?'Checkmate.':'You resigned.'}}
+  store();keep();goal();
+  E.classList.toggle('cupwin',!!(r.win&&again!='Next game'));$('endC').style.backgroundPosition=tile(i);$('endI').src=PIC(c.who);
+  $('endT').textContent=head;$('endQ').textContent=quote?'“'+quote+'”':'';$('endQ').hidden=!quote;$('endP').textContent=text;$('endN').hidden=!next;$('endN').textContent=next;
+  $('again').textContent=again;$('other').textContent=r.win&&again!='Next game'?'See your trophies':'Back to the trophies';
+  $('again').classList.toggle('go',!(r.win&&first));$('other').classList.toggle('go',!!(r.win&&first));
+  E.classList.toggle('beat',!!r.win&&again!='Next game');say(head.replace(/\.+$/,'')+'.');E.hidden=false;(r.win&&first?$('other'):$('again')).focus()}
+/* ---- TIME ATTACK: beat the clock for bronze, silver or gold against each of the eight. The clock runs only on your turn. ----
+   The times are in PAR, near the top. */
+/* where each is played */
+const PLACE={wayne:['sunset','Phoenix'],lionel:['phoenix','Phoenix'],andrew:['krashnov','Krashnov'],lazarus:['krashnov','Krashnov'],pyro:['greentown','Greentown'],shannon:['greentown','Greentown'],elizabeth:['jungle','The Jungle'],david:['republic','The Rig']};
+const METAL=['Bronze','Silver','Gold'];
+save.time=Object.assign({best:{},games:{}},save.time);
+const mmss=t=>{const s=Math.floor(t);return `${s/60|0}:${String(s%60).padStart(2,'0')}`};
+/* a medal is yours if your best time beats it, so a gold time brings the silver and the bronze with it */
+const won3=(k,m)=>save.time.best[k]!=null&&save.time.best[k]<=PAR[k][m],tallyT=m=>MEN.filter(x=>won3(x[0],m)).length;
+const shutT=k=>!save.won.includes(k);
+const gem=(m,c='')=>`<i class="gem ${c}" style="background-position:${m*50}% 0"></i>`;
+let metal=-1,newT=[],spent=0,since=0;
+$('trio').innerHTML=METAL.map((n,m)=>`<button class="gong" data-m="${m}" style="left:${[409,833,1259][m]/16.71}%">${n}<small></small></button>`).join('')+'<p></p>';
+function attack(){const all=[0,1,2].reduce((a,m)=>a+tallyT(m),0);
+  document.querySelectorAll('.gong').forEach((b,m)=>{b.querySelector('small').textContent=`${tallyT(m)} of 8`});
+  $('trio').lastChild.innerHTML=`Choose your medal<span>${all==24?'All 24 medals are yours.':all+' of 24 medals won'}</span>`;
+  const on=metal>=0;$('trio').hidden=on;$('field').hidden=!on;if(!on)return;
+  $('field').firstElementChild.innerHTML=gem(metal)+METAL[metal];
+  $('eight').innerHTML=MEN.map(([k],i)=>{const shut=shutT(k),w=won3(k,metal),b=save.time.best[k];
+    return `<button class="run ${shut?'shut':''}" data-k="${k}" style="--c:${VOICE[k]}" ${shut?'aria-disabled="true"':''}><i class="hd" style="${headCss(k,i)}"></i><b>${short(k)}</b>${shut?`<span class="say">Beat ${HERS.includes(k)?'her':'him'} in Standard Play first</span><svg viewBox="0 0 40 48" aria-hidden="true"><path d="M10 22v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#d3aa55" stroke-width="4"/><rect x="4" y="21" width="32" height="24" fill="#d3aa55"/><path d="M20 29v8" stroke="#17110a" stroke-width="4"/></svg>`:`${gem(metal,w?(newT.includes(k+metal)?'new':''):'no')}<dl><dt>Time to beat</dt><dd>${mmss(PAR[k][metal])}</dd>${save.time.games[k]?`<dt class="on">Carry on from</dt><dd>${mmss(save.time.games[k].spent)}</dd>`:`<dt>Your best</dt><dd>${b!=null?mmss(b):'-'}</dd>`}</dl>`}</button>`}).join('')}
+function showAttack(m=-1){metal=m;$('challenge').hidden=$('closet').hidden=true;$('attack').hidden=false;attack();$('field').scrollTop=0;for(const p of new Set(Object.values(PLACE).map(p=>p[0])))warm(p)}
+$('trio').onclick=e=>{const b=e.target.closest('.gong');if(b){newT=[];showAttack(+b.dataset.m)}};
+$('unattack').onclick=()=>{opening++;newT=[];if(metal>=0)showAttack(-1);else cover()};
+$('eight').onclick=e=>{const b=e.target.closest('.run');if(!b||shutT(b.dataset.k))return;const k=b.dataset.k;newT=[];
+  enterC({id:'time',ta:1,who:k,me:1,metal,name:'Time Attack',room:PLACE[k][0]},save.time.games[k])};
+/* the clock: runs on your turn, stops while they think, and while the game is off the screen */
+const timeNow=()=>(spent+(since?performance.now()-since:0))/1000;
+function run(on){on=on&&!!ch&&!!ch.ta&&!done&&!document.hidden;if(on==!!since)return;if(since)spent+=performance.now()-since;since=on?performance.now():0;tick()}
+function tick(){const c=$('clock');if(!c||!ch||!ch.ta)return;const t=timeNow();c.textContent=mmss(t);c.classList.toggle('idle',!since);
+  /* the medal you picked, then whatever is still within reach once that has gone; anything better still possible is mentioned beneath */
+  const P=PAR[ch.who],s=Math.floor(t),top=[2,1,0].find(m=>s<=P[m])??-1,m=Math.min(top,ch.metal),el=document.querySelector('.aim'),key=m+' '+top;if(el.dataset.m==key)return;el.dataset.m=key;el.classList.toggle('gone',m<0);
+  el.innerHTML=gem(m<0?0:m)+`<p>${m<0?'<strong>Out of time</strong>Win anyway to save your time.':`<strong>${METAL[m]}</strong>Win by ${mmss(P[m])}${top>m?`<br>${METAL[top]} by ${mmss(P[top])}`:''}`}</p>`}
+setInterval(()=>{if(since)tick()},200);
+document.addEventListener('visibilitychange',()=>{if(!ch||!ch.ta||done)return;if(document.hidden){run(false);store()}else run(!busy&&g.t==me)});
+addEventListener('pagehide',()=>{if(ch&&ch.ta&&!done){run(false);store()}});
+function finishT(r){run(false);done=true;const k=ch.who,n=NAME[k],P=PAR[k],s=Math.floor(timeNow()),E=$('end'),old=save.time.best[k],had=[0,1,2].filter(m=>won3(k,m));let head,text,next='';
+  E.classList.remove('cupwin','medal');newT=[];
+  if(r.win){const best=old==null||s<old;if(best)save.time.best[k]=s;const got=[2,1,0].find(m=>s<=P[m]),fresh3=[0,1,2].filter(m=>won3(k,m)&&!had.includes(m));newT=fresh3.map(m=>k+m);
+    if(got!=null){head=METAL[got];E.classList.add('medal');$('endM').style.backgroundPosition=got*50+'% 0'}else head=`You beat ${short(k)}, but not the clock`;
+    text=`Your time: ${mmss(s)}.${old==null?'':best?` A new best. It was ${mmss(old)}.`:` Your best is still ${mmss(old)}.`}`;
+    if(got==null)text+=` You needed ${mmss(P[ch.metal])} for ${METAL[ch.metal].toLowerCase()}.`;else if(got<ch.metal)text+=` ${METAL[ch.metal]} needs ${mmss(P[ch.metal])}.`;
+    if(fresh3.length>1)next=`That’s ${list(fresh3.map(m=>METAL[m].toLowerCase()).reverse())} against ${short(k)}.`;
+    if(FITS[k]&&fresh3.includes(2))next+=`${next?' ':''}${FITS[k][1]} is unlocked. Find ${HERS.includes(k)?'her':'him'} in Costumes.`;
+    if([0,1,2].every(m=>tallyT(m)==8)&&fresh3.length)next='All 24 medals are yours. '+(next.includes('is unlocked')?next.slice(next.indexOf(FITS[k][1])):'')}
+  else{head=r.k=='draw'?'A draw':r.k=='resign'?'You resigned':`${n} wins`;text=r.k=='draw'?'You have to win to stop the clock.':r.k=='resign'?'':'Checkmate.'}
+  store();keep();goal();
+  $('endI').src=PIC(k);$('endT').textContent=head;$('endQ').hidden=true;$('endP').textContent=text;$('endN').hidden=!next;$('endN').textContent=next;
+  $('again').textContent='Try again';$('other').textContent='Back to the medals';const f=newT.length>0;$('again').classList.toggle('go',!f);$('other').classList.toggle('go',f);E.classList.toggle('beat',!!r.win);
+  say(head+'.');E.hidden=false;(f?$('other'):$('again')).focus()}
+
+spot=cards.findIndex(c=>c.dataset.k==who);menu();spin();
+/* if you left mid game, carry on where you were */
+const half=save.game&&NAME[save.game.who]?save.game:null;if(half){who=half.who;me=half.me;spot=cards.findIndex(c=>c.dataset.k==who);menu();spin()}
+let going=false,pending=half;
+const shutCover=()=>{going=false;$('cover')&&$('cover').classList.add('gone')};
+$('enter').onclick=()=>{if(going)return;going=true;$('challenge').hidden=$('attack').hidden=$('closet').hidden=true;if(pending){const h=pending;pending=null;$('pick').hidden=true;enter(h).then(shutCover)}else shutCover()};
+$('dare').onclick=()=>{fresh=null;showCabinet();shutCover()};
+const cover=()=>{$('cover').classList.remove('gone')};
+$('dress').onclick=()=>{$('challenge').hidden=$('attack').hidden=true;$('closet').hidden=false;wardrobe();$('closet').scrollTop=0;shutCover()};
+$('race').onclick=()=>{newT=[];showAttack(-1);shutCover()};
+$('undare').onclick=()=>{opening++;cover()};$('front').onclick=()=>{opening++;cover()};
+warmAll();
+}
+</script>
+</body>
+</html>
